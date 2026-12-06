@@ -82,7 +82,7 @@ details{font-size:13px;color:var(--mut);margin-top:8px}
   <div class="more"><div class="leg"><span><i class="dot" style="background:#0b4f8a"></i>Jalan biasa</span><span><i class="dot" style="background:#e0a100"></i>Jalan lingkungan</span><span><i class="dot" style="background:#c1121f"></i>Kemungkinan gang</span><span><i class="dot" style="background:#000"></i>Gang yang kamu blokir</span></div>
   <details><summary>Cara pakai dan batasan</summary>
   <p>Ketuk peta untuk memilih titik asal/tujuan atau memblokir gang. Ketuk ruas merah/kuning di rute untuk memblokirnya, lalu rute dihitung ulang. Blokiran tersimpan di HP ini dan berlaku di kota mana pun.</p>
-  <p>Data jalan dari OpenStreetMap. Lebar gang sering belum tercatat, jadi deteksi berdasarkan jenis jalan. Tombol hijau membuka Google Maps dengan titik singgah di sepanjang rute ini supaya navigasi suara tetap mengikuti jalan besar.</p>
+  <p>Data jalan dari OpenStreetMap. Lebar gang sering belum tercatat, jadi deteksi berdasarkan jenis jalan. Kalau tempat tidak ketemu, tempel koordinat dari Google Maps (tekan lama titiknya, salin angkanya) ke kolom pencarian. Tombol hijau membuka Google Maps dengan titik singgah di sepanjang rute ini supaya navigasi suara tetap mengikuti jalan besar.</p>
   <p id="blkInfo"></p><button id="clrBlk">Hapus semua blokiran</button></details></div>
 </div>
 <div class="menu" id="menu"><button data-a="from">Jadikan titik asal</button><button data-a="to">Jadikan tujuan</button><button data-a="block">Blokir gang di sini</button><button data-a="x">Batal</button></div>
@@ -131,6 +131,11 @@ let tmr;
 ['from','to'].forEach(k=>{
   const inp=$(k),box=$('sug'+k[0].toUpperCase()+k.slice(1));
   inp.addEventListener('input',()=>{clearTimeout(tmr);const q=inp.value.trim();if(q.length<3){box.hidden=true;return}
+    // koordinat atau link panjang Google Maps yang ditempel
+    const m=q.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||q.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||q.match(/[?&](?:q|query|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/)||q.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{2,3}\.\d{3,})/);
+    if(m){const lat=+m[1],lon=+m[2];box.innerHTML='<div data-c="1">Pakai koordinat ini<br><small>'+lat.toFixed(6)+', '+lon.toFixed(6)+'</small></div>';box.hidden=false;
+      box.firstChild.onclick=()=>{setPt(k,lat,lon);box.hidden=true;map.setView([lat,lon],16)};return}
+    if(/maps\.app\.goo\.gl|goo\.gl\/maps/.test(q)){box.innerHTML='<div>Link pendek Google Maps tidak bisa dibaca. Di Google Maps, tekan lama titik lokasinya, salin angka koordinatnya, lalu tempel di sini.</div>';box.hidden=false;return}
     tmr=setTimeout(async()=>{
       try{const c=map.getCenter();
         const r=await fetch(PHOTON+'?q='+encodeURIComponent(q)+'&limit=6&lat='+c.lat+'&lon='+c.lng+'&bbox=94,-11.5,141.5,6.5');
