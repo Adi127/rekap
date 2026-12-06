@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rute Anti Gang</title>
 <meta name="theme-color" content="#0b4f8a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anti Gang">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--bg:#fff;--ink:#10131a;--mut:#5b6270;--pri:#0b4f8a;--red:#c1121f;--yel:#e0a100;--ok:#1f8a4c;--line:#e3e6ec}
@@ -198,6 +204,7 @@ function gmaps(line){
 
 $('go').onclick=route;
 $('clear').onclick=()=>{pts={from:null,to:null};['from','to'].forEach(k=>{if(mk[k])map.removeLayer(mk[k]);$(k).value=''});routeLayer.clearLayers();results=[];$('routes').innerHTML='';$('sum').innerHTML='';st('')};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('clrBlk').onclick=()=>{blocks=[];saveBlk()};
 }
 </script>
