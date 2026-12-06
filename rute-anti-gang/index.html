@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rute Anti Gang</title>
+<meta name="theme-color" content="#0b4f8a">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#fff;--ink:#10131a;--mut:#5b6270;--pri:#0b4f8a;--red:#c1121f;--yel:#e0a100;--ok:#1f8a4c;--line:#e3e6ec}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+#map{position:fixed;inset:0;z-index:1}
+.panel{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-radius:16px 16px 0 0;box-shadow:0 -4px 24px #0003;padding:12px 14px calc(12px + env(safe-area-inset-bottom));max-height:62vh;overflow:auto}
+@media(min-width:760px){.panel{left:12px;top:12px;bottom:auto;width:380px;right:auto;border-radius:14px;max-height:calc(100vh - 24px)}}
+h1{font-size:18px;margin:0 0 8px}
+.row{display:flex;gap:6px;margin-bottom:6px;position:relative}
+.row input{flex:1;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px}
+button{font:inherit;font-size:15px;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#f4f6f9;color:var(--ink);cursor:pointer}
+button.pri{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
+button:disabled{opacity:.5}
+.sug{position:absolute;top:44px;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:10px;z-index:9;box-shadow:0 6px 18px #0002;max-height:240px;overflow:auto}
+.sug div{padding:9px 10px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.sug small{color:var(--mut)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:14px;margin:6px 0 10px}
+.opts label{display:flex;gap:6px;align-items:center}
+.act{display:flex;gap:6px;flex-wrap:wrap}
+.act button{flex:1}
+#status{font-size:14px;color:var(--mut);margin:8px 0 0;min-height:1.2em}
+.routes{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.routes button{flex:1;text-align:left;font-size:13px;line-height:1.3;padding:6px 8px}
+.routes button.on{border-color:var(--pri);box-shadow:inset 0 0 0 2px var(--pri)}
+.sum{font-size:14px;margin-top:8px;padding:8px 10px;border-radius:10px;background:#f4f6f9}
+.leg{display:flex;gap:10px;font-size:12px;color:var(--mut);margin-top:6px;flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.menu{position:fixed;z-index:20;background:#fff;border-radius:12px;box-shadow:0 8px 28px #0004;padding:6px;display:none;flex-direction:column;gap:4px;min-width:200px}
+.menu button{text-align:left}
+a.gm{display:block;text-align:center;margin-top:8px;padding:11px;border-radius:10px;background:var(--ok);color:#fff;font-weight:600;text-decoration:none}
+details{font-size:13px;color:var(--mut);margin-top:8px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="panel">
+  <h1>Rute mobil anti gang</h1>
+  <div class="row"><input id="from" placeholder="Dari (ketik atau ketuk peta)" autocomplete="off"><button id="gps" title="Lokasi saya">GPS</button><div class="sug" id="sugFrom" hidden></div></div>
+  <div class="row"><input id="to" placeholder="Ke mana?" autocomplete="off"><div class="sug" id="sugTo" hidden></div></div>
+  <div class="opts">
+    <label><input type="checkbox" id="auto" checked> Hindari gang otomatis</label>
+    <label><input type="checkbox" id="strict"> Mode ketat (hindari jalan lingkungan juga)</label>
+  </div>
+  <div class="act"><button class="pri" id="go">Cari rute</button><button id="clear">Reset</button></div>
+  <div id="status"></div>
+  <div class="routes" id="routes"></div>
+  <div id="sum"></div>
+  <div class="leg"><span><i class="dot" style="background:#0b4f8a"></i>Jalan biasa</span><span><i class="dot" style="background:#e0a100"></i>Jalan lingkungan</span><span><i class="dot" style="background:#c1121f"></i>Kemungkinan gang</span><span><i class="dot" style="background:#000"></i>Gang yang kamu blokir</span></div>
+  <details><summary>Cara pakai dan batasan</summary>
+  <p>Ketuk peta untuk memilih titik asal/tujuan atau memblokir gang. Ketuk ruas merah/kuning di rute untuk memblokirnya, lalu rute dihitung ulang. Blokiran tersimpan di HP ini dan berlaku di kota mana pun.</p>
+  <p>Data jalan dari OpenStreetMap. Lebar gang sering belum tercatat, jadi deteksi berdasarkan jenis jalan. Tombol hijau membuka Google Maps dengan titik singgah di sepanjang rute ini supaya navigasi suara tetap mengikuti jalan besar.</p>
+  <p id="blkInfo"></p><button id="clrBlk">Hapus semua blokiran</button></details>
+</div>
+<div class="menu" id="menu"><button data-a="from">Jadikan titik asal</button><button data-a="to">Jadikan tujuan</button><button data-a="block">Blokir gang di sini</button><button data-a="x">Batal</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const VAL='https://valhalla1.openstreetmap.de';
+const PHOTON='https://photon.komoot.io/api/';
+const $=id=>document.getElementById(id);
+const st=t=>$('status').textContent=t;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const map=L.map('map',{zoomControl:false}).setView([-6.9147,107.6098],13);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+L.control.zoom({position:'topright'}).addTo(map);
+
+let pts={from:null,to:null},mk={},routeLayer=L.layerGroup().addTo(map),blkLayer=L.layerGroup().addTo(map);
+let blocks=[];try{blocks=JSON.parse(localStorage.getItem('blokGang')||'[]')}catch(e){}
+const saveBlk=()=>{try{localStorage.setItem('blokGang',JSON.stringify(blocks))}catch(e){};drawBlk()};
+function drawBlk(){blkLayer.clearLayers();blocks.forEach((b,i)=>L.circleMarker([b.lat,b.lon],{radius:7,color:'#000',fillColor:'#000',fillOpacity:.8}).bindPopup('Gang diblokir<br><button data-i="'+i+'">Hapus</button>').addTo(blkLayer));$('blkInfo').textContent=blocks.length+' gang diblokir.'}
+map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('button[data-i]');if(b)b.onclick=()=>{blocks.splice(+b.dataset.i,1);saveBlk();map.closePopup();if(pts.from&&pts.to)route()}});
+drawBlk();
+
+function setPt(k,lat,lon,label){
+  pts[k]={lat,lon};
+  if(mk[k])map.removeLayer(mk[k]);
+  mk[k]=L.circleMarker([lat,lon],{radius:9,color:'#fff',weight:3,fillColor:k=='from'?'#1f8a4c':'#c1121f',fillOpacity:1}).addTo(map);
+  $(k).value=label||lat.toFixed(5)+', '+lon.toFixed(5);
+}
+
+// pencarian tempat (Photon, dibatasi Indonesia)
+let tmr;
+['from','to'].forEach(k=>{
+  const inp=$(k),box=$('sug'+k[0].toUpperCase()+k.slice(1));
+  inp.addEventListener('input',()=>{clearTimeout(tmr);const q=inp.value.trim();if(q.length<3){box.hidden=true;return}
+    tmr=setTimeout(async()=>{
+      try{const c=map.getCenter();
+        const r=await fetch(PHOTON+'?q='+encodeURIComponent(q)+'&limit=6&lat='+c.lat+'&lon='+c.lng+'&bbox=94,-11.5,141.5,6.5');
+        const j=await r.json();
+        box.innerHTML=j.features.map((f,i)=>{const p=f.properties;const sub=[p.street,p.district,p.city||p.county,p.state].filter(Boolean).join(', ');return '<div data-i="'+i+'">'+esc(p.name||p.street||'Tanpa nama')+'<br><small>'+esc(sub)+'</small></div>'}).join('')||'<div>Tidak ditemukan</div>';
+        box.hidden=false;
+        box.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>{const f=j.features[+d.dataset.i],[lon,lat]=f.geometry.coordinates;setPt(k,lat,lon,f.properties.name||f.properties.street);box.hidden=true;map.setView([lat,lon],15)});
+      }catch(e){st('Pencarian tempat gagal, cek koneksi.')}
+    },400)});
+  inp.addEventListener('blur',()=>setTimeout(()=>box.hidden=true,250));
+});
+
+$('gps').onclick=()=>{if(!navigator.geolocation){st('GPS tidak tersedia');return}st('Mencari lokasi...');
+  navigator.geolocation.getCurrentPosition(p=>{setPt('from',p.coords.latitude,p.coords.longitude,'Lokasi saya');map.setView([p.coords.latitude,p.coords.longitude],16);st('')},()=>st('Izin lokasi ditolak atau GPS mati.'),{enableHighAccuracy:true,timeout:15000})};
+
+// menu ketuk peta
+let tapLL=null;const menu=$('menu');
+map.on('click',e=>{tapLL=e.latlng;const p=e.containerPoint;menu.style.left=Math.min(p.x,innerWidth-215)+'px';menu.style.top=Math.min(p.y,innerHeight-200)+'px';menu.style.display='flex'});
+menu.addEventListener('click',e=>{const a=e.target.dataset.a;menu.style.display='none';if(!a||a=='x'||!tapLL)return;
+  if(a=='block'){blocks.push({lat:tapLL.lat,lon:tapLL.lng});saveBlk();if(pts.from&&pts.to)route()}else{setPt(a,tapLL.lat,tapLL.lng)}});
+
+// polyline6
+function decode(s){let i=0,lat=0,lon=0,out=[];while(i<s.length){for(const k of[0,1]){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lon+=d;else lat+=d}out.push([lat/1e6,lon/1e6])}return out}
+const dist=(a,b)=>{const R=6371e3,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t;const h=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+
+const GANG_USE=['alley','driveway','living_street','parking_aisle','track','footway','path','sidewalk','cycleway','service_road','drive_through','emergency_access'];
+function costing(){return{auto:{use_living_streets:0,service_penalty:600,service_factor:8,use_tracks:0,exclude_unpaved:true,width:1.9,alley_factor:10,maneuver_penalty:8}}}
+
+async function post(path,body){const r=await fetch(VAL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
+
+async function getRoutes(excl){
+  const body={locations:[pts.from,pts.to],costing:'auto',costing_options:costing(),alternates:2,language:'id-ID',units:'kilometers'};
+  if(excl.length)body.exclude_locations=excl.slice(0,60);
+  const j=await post('/route',body);
+  return [j.trip,...(j.alternates||[]).map(a=>a.trip)];
+}
+
+// klasifikasi tiap ruas rute
+async function analyze(trip){
+  const enc=trip.legs[0].shape,line=decode(enc);
+  let segs=[];
+  try{
+    const j=await post('/trace_attributes',{encoded_polyline:enc,costing:'auto',costing_options:costing(),shape_match:'edge_walk',filters:{attributes:['edge.road_class','edge.use','edge.names','edge.length','edge.begin_shape_index','edge.end_shape_index','shape'],action:'include'}});
+    const sh=j.shape?decode(j.shape):line;
+    segs=j.edges.map(e=>{const c=sh.slice(e.begin_shape_index,e.end_shape_index+1);
+      const lvl=GANG_USE.includes(e.use)||e.road_class=='service_other'?2:e.road_class=='residential'?1:0;
+      return{c,lvl,len:(e.length||0)*1000,name:(e.names||[]).join(' / ')}});
+  }catch(e){segs=[{c:line,lvl:0,len:trip.summary.length*1000,name:''}]}
+  return{line,segs};
+}
+
+let results=[],sel=0;
+async function route(){
+  if(!pts.from||!pts.to){st('Isi titik asal dan tujuan dulu.');return}
+  $('go').disabled=true;st('Menghitung rute...');$('routes').innerHTML='';$('sum').innerHTML='';routeLayer.clearLayers();
+  try{
+    let excl=blocks.map(b=>({lat:b.lat,lon:b.lon})),trips,an,tries=0;
+    const strict=$('strict').checked,auto=$('auto').checked;
+    while(true){
+      trips=await getRoutes(excl);
+      an=await Promise.all(trips.map(analyze));
+      if(!auto||tries>=3)break;
+      // ambil ruas gang di rute terbaik, jauhi asal/tujuan 150 m
+      const best=an[0],add=[];
+      best.segs.forEach(s=>{if(s.lvl>=(strict?1:2)&&s.c.length){const m=s.c[Math.floor(s.c.length/2)];
+        if(dist(m,[pts.from.lat,pts.from.lon])>150&&dist(m,[pts.to.lat,pts.to.lon])>150)add.push({lat:m[0],lon:m[1]})}});
+      if(!add.length)break;
+      excl=excl.concat(add);tries++;st('Menghindari '+add.length+' ruas sempit, hitung ulang ('+tries+')...');
+    }
+    results=trips.map((t,i)=>({t,...an[i]}));
+    // urutkan: paling sedikit gang dulu, lalu waktu
+    const score=r=>{let g=0,l=0;r.segs.forEach(s=>{if(s.lvl==2)g+=s.len;else if(s.lvl==1)l+=s.len});r.g=g;r.l=l;return g*20+(strict?l*5:l*0.5)+r.t.summary.time};
+    results.sort((a,b)=>score(a)-score(b));
+    sel=0;renderList();show(0);st('');
+  }catch(e){st('Gagal menghitung rute: '+e.message+'. Coba lagi, atau geser titik sedikit ke jalan besar.')}
+  $('go').disabled=false;
+}
+
+function fmt(r){const m=Math.round(r.t.summary.time/60);return(r.t.summary.length).toFixed(1)+' km, '+(m>=60?Math.floor(m/60)+' j '+m%60+' m':m+' mnt')}
+function renderList(){
+  $('routes').innerHTML=results.map((r,i)=>'<button data-i="'+i+'" class="'+(i==sel?'on':'')+'"><b>Rute '+(i+1)+'</b><br>'+fmt(r)+'<br>Gang: '+Math.round(r.g)+' m</button>').join('');
+  $('routes').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;renderList();show(sel)});
+}
+function show(i){
+  routeLayer.clearLayers();const r=results[i];
+  results.forEach((o,j)=>{if(j!=i)L.polyline(o.line,{color:'#8a93a3',weight:5,opacity:.6}).on('click',()=>{sel=j;renderList();show(j)}).addTo(routeLayer)});
+  L.polyline(r.line,{color:'#fff',weight:10}).addTo(routeLayer);
+  r.segs.forEach(s=>{if(s.c.length<2)return;
+    const pl=L.polyline(s.c,{color:['#0b4f8a','#e0a100','#c1121f'][s.lvl],weight:s.lvl?7:6}).addTo(routeLayer);
+    if(s.lvl){pl.bindPopup((s.lvl==2?'Kemungkinan gang':'Jalan lingkungan')+(s.name?': '+esc(s.name):'')+' ('+Math.round(s.len)+' m)<br><button class="bk">Blokir ruas ini</button>');
+      pl.on('popupopen',e=>{e.popup.getElement().querySelector('.bk').onclick=()=>{const m=s.c[Math.floor(s.c.length/2)];blocks.push({lat:m[0],lon:m[1]});saveBlk();map.closePopup();route()}})}
+  });
+  map.fitBounds(L.latLngBounds(r.line),{padding:[30,30]});
+  const msg=r.g<1?'Tidak terdeteksi gang di rute ini.':'Masih ada sekitar '+Math.round(r.g)+' m ruas yang kemungkinan gang (merah). Ketuk ruasnya untuk blokir.';
+  $('sum').innerHTML='<div class="sum">'+esc(fmt(r))+'. '+esc(msg)+(r.l>0?' Jalan lingkungan: '+Math.round(r.l)+' m.':'')+'</div><a class="gm" href="'+gmaps(r.line)+'" target="_blank" rel="noopener">Navigasi di Google Maps lewat rute ini</a>';
+}
+// titik singgah di sepanjang rute supaya Google Maps ikut jalur yang sama
+function gmaps(line){
+  const n=3,wps=[];for(let k=1;k<=n;k++){const p=line[Math.floor(line.length*k/(n+1))];wps.push(p[0].toFixed(6)+','+p[1].toFixed(6))}
+  return'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+pts.from.lat+','+pts.from.lon+'&destination='+pts.to.lat+','+pts.to.lon+'&waypoints='+encodeURIComponent(wps.join('|'));
+}
+
+$('go').onclick=route;
+$('clear').onclick=()=>{pts={from:null,to:null};['from','to'].forEach(k=>{if(mk[k])map.removeLayer(mk[k]);$(k).value=''});routeLayer.clearLayers();results=[];$('routes').innerHTML='';$('sum').innerHTML='';st('')};
+$('clrBlk').onclick=()=>{blocks=[];saveBlk()};
+}
+</script>
+</body>
+</html>
