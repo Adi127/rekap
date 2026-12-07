@@ -81,6 +81,7 @@ textarea{min-height:170px;resize:vertical}
       <textarea id="daftar" placeholder="Satu nama per baris. Bisa tempel dari spreadsheet:&#10;Budi Santoso	Bidang Operasi&#10;Siti Aminah	Bidang Perencanaan"></textarea>
       <p class="hint">Tempel kolom nama dari spreadsheet. Kalau ikut kolom kedua (unit/jabatan), akan tampil di bawah nama.</p>
       <div class="row"><button class="pri" id="mulai">Mulai absen</button></div>
+      <div class="row"><button id="pakaiTetap">Muat daftar tetap (47 peserta)</button></div>
       <div class="row"><button id="pakaiLalu">Pakai peserta rapat terakhir</button></div>
     </div>
     <div class="card hist" id="hist"></div>
@@ -119,6 +120,7 @@ const fmtTgl=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new
 let rapat=load('absenAktif',null);   // {id,nama,tgl,peserta:[{n,u,s}]}
 let riwayat=load('absenRiwayat',[]);
 let filter=null;
+const PESERTA_TETAP=["PT. PLN Nusantara Power – UP Indramayu", "PT. PLN Nusantara Power – UP Cirata", "PT. PLN Indonesia Power – Saguling POMU", "PT. PLN Indonesia Power – Kamojang POMU", "PT. Pertamina Geothermal Energy – PLTP Kamojang IV & V", "PT. Pertamina Geothermal Energy – PLTP Karaha", "PT. Star Energy Geothermal Ltd. – PLTP Wayangwindu", "PT. Star Energy Geothermal Ltd. – PLTP Darajat", "Perum Jasa Tirta II – Unit PLTA Jatiluhur", "PT. Cikarang Listrindo", "PT. Cirebon Electric Power (CEP)", "PT. Cirebon Energi Prasarana (CEPR)", "PT. Bekasi Power", "PT. Geo Dipa Energi – Unit Patuha", "PT. Rajamandala Electric Power (REP)", "PT. PJB Masdar Solar Energy (PMSE)", "PT. Geo Dipa Energi (Persero) – Project Management Unit", "PT. Jawa Satu Power (JSP)", "PT. PLN Indonesia Power – UBP Jatigede", "UIP2B JAMALI PLN", "UIT JBT PLN", "UID JABAR PLN", "UIP JBT PLN", "Manager UPT BANDUNG PLN", "Manager UPT BEKASI PLN", "Manager UPT KARAWANG PLN", "Manager UPT CIREBON PLN", "Manager UP2D JABAR PLN", "Manager UP3 BANDUNG PLN", "Manager UP3 BEKASI PLN", "Manager UP3 CIANJUR PLN", "Manager UP3 CIKARANG PLN", "Manager UP3 GUNUNG PUTRI PLN", "Manager UP3 CIMAHI PLN", "Manager UP3 CIREBON PLN", "Manager UP3 GARUT PLN", "Manager UP3 INDRAMAYU PLN", "Manager UP3 KARAWANG PLN", "Manager UP3 MAJALAYA PLN", "Manager UP3 PURWAKARTA PLN", "Manager UP3 SUMEDANG PLN", "Manager UP3 TASIKMALAYA PLN", "Manager UPP JBB 3 PLN", "Manager UPP JBB 4 PLN", "Manager UPP JBT 1 PLN", "Manager UPP JBT 2 PLN", "Manager UPP JBT 3 PLN"];
 
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
 function simpan(){save('absenAktif',rapat);
@@ -143,6 +145,7 @@ $('mulai').onclick=()=>{const p=parse($('daftar').value);if(!p.length){toast('Is
   p.forEach(x=>{if(lama[x.n])x.s=lama[x.n]});
   rapat={id:(rapat&&lama&&Object.keys(lama).length)?rapat.id:Date.now(),nama:$('nama').value.trim()||'Rapat',tgl:$('tgl').value||today(),peserta:p};
   simpan();showAbsen()};
+$('pakaiTetap').onclick=()=>{$('daftar').value=PESERTA_TETAP.join('\n');if(!$('nama').value)$('nama').value='Rapat Koordinasi';toast(PESERTA_TETAP.length+' peserta dimuat')};
 $('pakaiLalu').onclick=()=>{const r=riwayat[0];if(!r){toast('Belum ada rapat sebelumnya');return}$('daftar').value=r.peserta.map(p=>p.u?p.n+'\t'+p.u:p.n).join('\n');$('nama').value=r.nama;toast('Peserta '+r.peserta.length+' orang dimuat')};
 
 // ---------- tampilan absen ----------
@@ -152,11 +155,14 @@ function showAbsen(){
   $('judul').textContent=rapat.nama;$('sub').textContent=fmtTgl(rapat.tgl);
   render();kunciLayar();
 }
+function tampilNama(p){const m=p.n.split(/\s+[–-]\s+/);
+  if(m.length>1&&!p.u)return'<b>'+esc(m.slice(1).join(' – '))+'</b><small>'+esc(m[0])+'</small>';
+  return esc(p.n)+(p.u?'<small>'+esc(p.u)+'</small>':'')}
 function render(){
   const c=hitung(rapat);$('cOff').textContent=c.offline;$('cOn').textContent=c.online;$('cNo').textContent=c.tidak;$('cPend').textContent=c.belum;
   document.querySelectorAll('#cnt button').forEach(b=>b.classList.toggle('sel',b.dataset.f==filter));
   const rows=rapat.peserta.map((p,i)=>({p,i})).filter(o=>!filter||o.p.s==filter);
-  $('list').innerHTML=rows.length?rows.map(({p,i})=>'<div class="p '+p.s+'" data-i="'+i+'"><div class="nm">'+esc(p.n)+(p.u?'<small>'+esc(p.u)+'</small>':'')+'</div><div class="seg">'+
+  $('list').innerHTML=rows.length?rows.map(({p,i})=>'<div class="p '+p.s+'" data-i="'+i+'"><div class="nm">'+tampilNama(p)+'</div><div class="seg">'+
     ['offline','online','tidak'].map(s=>'<button class="'+s+(p.s==s?' on':'')+'" data-s="'+s+'">'+(s=='offline'?'Offline':s=='online'?'Online':'Tidak')+'</button>').join('')+'</div></div>').join('')
     :'<div class="empty">'+(filter?'Tidak ada peserta dengan status ini. Ketuk angkanya lagi untuk tampilkan semua.':'Belum ada peserta.')+'</div>';
 }
