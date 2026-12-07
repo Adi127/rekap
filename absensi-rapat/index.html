@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Absensi Rapat</title>
+<meta name="theme-color" content="#0f3d5e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Absensi">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#14181f;--mut:#5d6573;--line:#e2e6ec;--pri:#0f3d5e;--off:#1f8a4c;--on:#1e6fd9;--no:#c4342d;--pend:#9aa3b2}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#e9edf3;--mut:#9aa3b2;--line:#2a303a}}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:0 14px;background:var(--line)}
+button.pri{background:var(--pri);color:#fff;font-weight:600}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+header h1{font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{opacity:.8;font-size:13px}
+.cnt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.cnt button{min-height:52px;background:#ffffff1f;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:4px;font-size:12px}
+.cnt b{font-size:22px}
+.cnt button.sel{background:#fff;color:var(--pri)}
+main{padding:10px 10px 0;max-width:720px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px}
+label.f{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+input[type=text],input[type=date],textarea{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+textarea{min-height:170px;resize:vertical}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.row button{flex:1}
+.p{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:8px 8px 8px 12px;margin-bottom:8px;border-left:6px solid var(--pend)}
+.p.offline{border-left-color:var(--off)}.p.online{border-left-color:var(--on)}.p.tidak{border-left-color:var(--no)}
+.p .nm{flex:1;line-height:1.25}.p .nm small{display:block;color:var(--mut);font-size:13px}
+.seg{display:flex;gap:6px}
+.seg button{min-width:64px;min-height:56px;font-size:13px;font-weight:600;padding:0 6px;background:transparent;border:2px solid var(--line);color:var(--mut)}
+.seg button.offline.on{background:var(--off);border-color:var(--off);color:#fff}
+.seg button.online.on{background:var(--on);border-color:var(--on);color:#fff}
+.seg button.tidak.on{background:var(--no);border-color:var(--no);color:#fff}
+@media(max-width:380px){.seg button{min-width:54px;font-size:12px}}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px}
+.bar button{flex:1}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;display:none;max-width:90vw;text-align:center}
+.sheet{position:fixed;inset:0;background:#0007;z-index:15;display:none;align-items:flex-end;justify-content:center}
+.sheet .in{background:var(--card);width:100%;max-width:720px;border-radius:16px 16px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+.sheet h2{font-size:17px;margin:0 0 10px}
+.sheet button{width:100%;margin-bottom:8px;text-align:left}
+.hist div{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hist div span{flex:1}
+.hist button{width:auto;margin:0;min-height:40px}
+.add{display:flex;gap:8px;margin:4px 0 10px}.add input{flex:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="judul">Absensi Rapat</h1><small id="sub"></small>
+  <div class="cnt" id="cnt" hidden>
+    <button data-f="offline"><b id="cOff">0</b>Offline</button>
+    <button data-f="online"><b id="cOn">0</b>Online</button>
+    <button data-f="tidak"><b id="cNo">0</b>Tidak</button>
+    <button data-f="belum"><b id="cPend">0</b>Belum</button>
+  </div>
+</header>
+
+<main>
+  <section id="vSetup">
+    <div class="card">
+      <label class="f" for="nama">Nama rapat</label>
+      <input type="text" id="nama" placeholder="Rapat koordinasi operasi">
+      <label class="f" for="tgl">Tanggal</label>
+      <input type="date" id="tgl">
+      <label class="f" for="daftar">Daftar peserta</label>
+      <textarea id="daftar" placeholder="Satu nama per baris. Bisa tempel dari spreadsheet:&#10;Budi Santoso	Bidang Operasi&#10;Siti Aminah	Bidang Perencanaan"></textarea>
+      <p class="hint">Tempel kolom nama dari spreadsheet. Kalau ikut kolom kedua (unit/jabatan), akan tampil di bawah nama.</p>
+      <div class="row"><button class="pri" id="mulai">Mulai absen</button></div>
+      <div class="row"><button id="pakaiLalu">Pakai peserta rapat terakhir</button></div>
+    </div>
+    <div class="card hist" id="hist"></div>
+  </section>
+
+  <section id="vAbsen" hidden>
+    <div class="add"><input type="text" id="tamu" placeholder="Tambah peserta (tamu)"><button id="tambah">Tambah</button></div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<div class="bar" id="bar" hidden><button id="menuBtn">Menu</button><button class="pri" id="salin">Salin ke spreadsheet</button></div>
+
+<div class="sheet" id="sheet"><div class="in">
+  <h2>Menu</h2>
+  <button id="sPer">Salin tabel per peserta (No, Nama, Unit, Status)</button>
+  <button id="s2">Salin format 2 baris (Hadir / Tidak hadir)</button>
+  <button id="sTeks">Salin ringkasan teks (untuk WA / notulen)</button>
+  <button id="share">Bagikan ringkasan</button>
+  <button id="reset">Kosongkan semua status</button>
+  <button id="baru">Rapat baru / ubah peserta</button>
+  <button id="tutup" class="pri" style="text-align:center">Tutup</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LBL={offline:'Hadir offline',online:'Hadir online',tidak:'Tidak hadir',belum:'Belum diabsen'};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtTgl=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
+
+let rapat=load('absenAktif',null);   // {id,nama,tgl,peserta:[{n,u,s}]}
+let riwayat=load('absenRiwayat',[]);
+let filter=null;
+
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
+function simpan(){save('absenAktif',rapat);
+  const i=riwayat.findIndex(r=>r.id==rapat.id);const c=JSON.parse(JSON.stringify(rapat));
+  if(i>=0)riwayat[i]=c;else riwayat.unshift(c);riwayat=riwayat.slice(0,30);save('absenRiwayat',riwayat)}
+
+function parse(txt){return txt.split(/\r?\n/).map(l=>l.split('\t').map(s=>s.trim())).filter(c=>c[0]&&!/^(no\.?|nama)$/i.test(c[0]))
+  .map(c=>{let n=c[0],u=c[1]||'';if(/^\d+\.?$/.test(n)&&c[1]){n=c[1];u=c[2]||''}return{n,u,s:'belum'}})}
+
+// ---------- tampilan setup ----------
+function showSetup(){
+  $('vSetup').hidden=false;$('vAbsen').hidden=true;$('bar').hidden=true;$('cnt').hidden=true;
+  $('judul').textContent='Absensi Rapat';$('sub').textContent='';
+  $('tgl').value=today();
+  if(rapat){$('nama').value=rapat.nama;$('daftar').value=rapat.peserta.map(p=>p.u?p.n+'\t'+p.u:p.n).join('\n')}
+  $('hist').innerHTML=riwayat.length?'<b>Riwayat rapat</b>'+riwayat.map((r,i)=>{const c=hitung(r);return'<div><span>'+esc(r.nama||'Rapat')+'<br><small>'+esc(fmtTgl(r.tgl))+' | hadir '+(c.offline+c.online)+'/'+r.peserta.length+'</small></span><button data-i="'+i+'">Buka</button></div>'}).join(''):'<span class="hint">Riwayat rapat akan muncul di sini.</span>';
+  $('hist').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{rapat=JSON.parse(JSON.stringify(riwayat[+b.dataset.i]));save('absenAktif',rapat);showAbsen()});
+}
+$('mulai').onclick=()=>{const p=parse($('daftar').value);if(!p.length){toast('Isi daftar peserta dulu');return}
+  // pertahankan status kalau nama sama
+  const lama=rapat&&rapat.tgl==$('tgl').value&&rapat.nama==$('nama').value.trim()?Object.fromEntries(rapat.peserta.map(x=>[x.n,x.s])):{};
+  p.forEach(x=>{if(lama[x.n])x.s=lama[x.n]});
+  rapat={id:(rapat&&lama&&Object.keys(lama).length)?rapat.id:Date.now(),nama:$('nama').value.trim()||'Rapat',tgl:$('tgl').value||today(),peserta:p};
+  simpan();showAbsen()};
+$('pakaiLalu').onclick=()=>{const r=riwayat[0];if(!r){toast('Belum ada rapat sebelumnya');return}$('daftar').value=r.peserta.map(p=>p.u?p.n+'\t'+p.u:p.n).join('\n');$('nama').value=r.nama;toast('Peserta '+r.peserta.length+' orang dimuat')};
+
+// ---------- tampilan absen ----------
+function hitung(r){const c={offline:0,online:0,tidak:0,belum:0};r.peserta.forEach(p=>c[p.s]++);return c}
+function showAbsen(){
+  $('vSetup').hidden=true;$('vAbsen').hidden=false;$('bar').hidden=false;$('cnt').hidden=false;
+  $('judul').textContent=rapat.nama;$('sub').textContent=fmtTgl(rapat.tgl);
+  render();kunciLayar();
+}
+function render(){
+  const c=hitung(rapat);$('cOff').textContent=c.offline;$('cOn').textContent=c.online;$('cNo').textContent=c.tidak;$('cPend').textContent=c.belum;
+  document.querySelectorAll('#cnt button').forEach(b=>b.classList.toggle('sel',b.dataset.f==filter));
+  const rows=rapat.peserta.map((p,i)=>({p,i})).filter(o=>!filter||o.p.s==filter);
+  $('list').innerHTML=rows.length?rows.map(({p,i})=>'<div class="p '+p.s+'" data-i="'+i+'"><div class="nm">'+esc(p.n)+(p.u?'<small>'+esc(p.u)+'</small>':'')+'</div><div class="seg">'+
+    ['offline','online','tidak'].map(s=>'<button class="'+s+(p.s==s?' on':'')+'" data-s="'+s+'">'+(s=='offline'?'Offline':s=='online'?'Online':'Tidak')+'</button>').join('')+'</div></div>').join('')
+    :'<div class="empty">'+(filter?'Tidak ada peserta dengan status ini. Ketuk angkanya lagi untuk tampilkan semua.':'Belum ada peserta.')+'</div>';
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const i=+b.closest('.p').dataset.i,p=rapat.peserta[i];
+  p.s=p.s==b.dataset.s?'belum':b.dataset.s;  // ketuk lagi = batal
+  if(navigator.vibrate)navigator.vibrate(15);simpan();render()});
+$('cnt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=filter==b.dataset.f?null:b.dataset.f;render();scrollTo(0,0)});
+$('tambah').onclick=()=>{const n=$('tamu').value.trim();if(!n)return;rapat.peserta.push({n,u:'Tamu',s:'belum'});$('tamu').value='';filter=null;simpan();render();toast(n+' ditambahkan')};
+$('tamu').addEventListener('keydown',e=>{if(e.key=='Enter')$('tambah').click()});
+
+// ---------- salin / bagikan ----------
+function teksPer(){return['No\tNama\tUnit\tStatus',...rapat.peserta.map((p,i)=>(i+1)+'\t'+p.n+'\t'+p.u+'\t'+LBL[p.s])].join('\n')}
+function nama(s){return rapat.peserta.filter(p=>s.includes(p.s)).map(p=>p.n)}
+function teks2(){
+  const h=rapat.peserta.filter(p=>p.s=='offline'||p.s=='online').map(p=>p.n+' ('+p.s+')');
+  const t=nama(['tidak','belum']);
+  return'Hadir (offline/online)\t'+h.join(', ')+'\nTidak hadir\t'+t.join(', ')}
+function teksRingkas(){const c=hitung(rapat),tot=rapat.peserta.length;
+  const blok=(j,s)=>{const a=nama(s);return j+' ('+a.length+'):\n'+(a.length?a.map((n,i)=>(i+1)+'. '+n).join('\n'):'-')};
+  return'Absensi '+rapat.nama+'\n'+fmtTgl(rapat.tgl)+'\nHadir '+(c.offline+c.online)+' dari '+tot+' peserta\n\n'+blok('Hadir offline',['offline'])+'\n\n'+blok('Hadir online',['online'])+'\n\n'+blok('Tidak hadir',['tidak','belum'])}
+async function salin(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast(msg)}catch(x){toast('Gagal menyalin')}a.remove()}}
+const belumCatat=()=>{const n=hitung(rapat).belum;return n?' ('+n+' belum diabsen dihitung tidak hadir)':''};
+$('salin').onclick=()=>salin(teksPer(),'Tabel disalin, tempel di spreadsheet');
+$('sPer').onclick=()=>{salin(teksPer(),'Tabel per peserta disalin');tutup()};
+$('s2').onclick=()=>{salin(teks2(),'Format 2 baris disalin'+belumCatat());tutup()};
+$('sTeks').onclick=()=>{salin(teksRingkas(),'Ringkasan disalin'+belumCatat());tutup()};
+$('share').onclick=async()=>{tutup();if(navigator.share){try{await navigator.share({text:teksRingkas()})}catch(e){}}else salin(teksRingkas(),'Ringkasan disalin')};
+$('reset').onclick=()=>{rapat.peserta.forEach(p=>p.s='belum');simpan();render();tutup();toast('Semua status dikosongkan')};
+$('baru').onclick=()=>{tutup();showSetup()};
+const tutup=()=>$('sheet').style.display='none';
+$('menuBtn').onclick=()=>$('sheet').style.display='flex';
+$('tutup').onclick=tutup;$('sheet').addEventListener('click',e=>{if(e.target.id=='sheet')tutup()});
+
+// layar tetap menyala selama absen
+let wl=null;async function kunciLayar(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&!$('vAbsen').hidden)kunciLayar()});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(rapat)showAbsen();else showSetup();
+}
+</script>
+</body>
+</html>
