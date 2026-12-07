@@ -25,6 +25,11 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font:16p
 .modes{display:flex;gap:6px;margin-bottom:8px}.modes button{flex:1;min-height:40px}.modes button.on{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
 .km{display:flex;align-items:center;gap:8px;font-size:15px}.km input{width:90px;font-size:16px;padding:9px;border:1px solid var(--line);border-radius:10px}
 .run .carOnly{display:none}.carOnlyRun{}body:not(.run) .runOnly{display:none}
+.runbar{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:30;background:#0b4f8a;color:#fff;border-radius:14px;padding:12px 14px;display:none;box-shadow:0 4px 18px #0004}
+.runbar.on{display:block}.runbar.off{background:#c1121f}
+.runbar .big{font-size:30px;font-weight:800;line-height:1.1}.runbar .sm{font-size:14px;opacity:.9}
+.runbar .rb{display:flex;gap:8px;margin-top:8px}.runbar button{flex:1;min-height:40px;border:0;border-radius:10px;font-weight:600}
+body.lari .panel,body.lari .topbar{display:none!important}
 .trip{display:flex;gap:8px;align-items:center;font-size:14px}
 .trip div{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .trip button{min-height:36px;font-size:14px}
@@ -90,6 +95,7 @@ details{font-size:13px;color:var(--mut);margin-top:8px}
   <p>Data jalan dari OpenStreetMap. Lebar gang sering belum tercatat, jadi deteksi berdasarkan jenis jalan. Kalau tempat tidak ketemu, tempel koordinat dari Google Maps (tekan lama titiknya, salin angkanya) ke kolom pencarian. Tombol hijau membuka Google Maps dengan titik singgah di sepanjang rute ini supaya navigasi suara tetap mengikuti jalan besar.</p>
   <p id="blkInfo"></p><button id="clrBlk">Hapus semua blokiran</button></details></div>
 </div>
+<div class="runbar" id="runbar"><div class="big" id="rbDone">0,00 km</div><div class="sm" id="rbInfo">Menunggu GPS...</div><div class="rb"><button id="rbCenter">Ikuti posisi</button><button id="rbStop" style="background:#fff;color:#c1121f">Selesai</button></div></div>
 <div class="menu" id="menu"><button data-a="from">Jadikan titik asal</button><button data-a="to" class="carOnly">Jadikan tujuan</button><button data-a="block">Blokir gang di sini</button><button data-a="x">Batal</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -265,6 +271,45 @@ async function runRoute(){
   }catch(e){st('Gagal membuat rute lari: '+e.message+'. Coba geser titik mulai ke jalan.')}
   $('go').disabled=false;
 }
+// pemandu lari: posisi GPS dicocokkan ke rute, jarak tempuh, sisa, dan peringatan keluar rute
+let nav=null;
+function mulaiLari(r){
+  if(!navigator.geolocation){st('GPS tidak tersedia di HP ini');return}
+  const line=r.line,cum=[0];for(let i=1;i<line.length;i++)cum.push(cum[i-1]+dist(line[i-1],line[i]));
+  const total=cum[cum.length-1];
+  nav={line,cum,total,idx:0,follow:true,km:0,t0:Date.now(),lastWarn:0,wl:null,me:null};
+  document.body.classList.add('lari');$('runbar').classList.add('on');
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>nav&&(nav.wl=w)).catch(()=>{})}catch(e){}
+  map.setView(line[0],17);
+  nav.watch=navigator.geolocation.watchPosition(onPos,()=>{$('rbInfo').textContent='GPS belum dapat sinyal / izin lokasi ditolak'},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+  map.on('dragstart',lepas);
+}
+function lepas(){if(nav)nav.follow=false}
+function ucap(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';speechSynthesis.speak(u)}catch(e){}}
+function onPos(p){if(!nav)return;
+  const pos=[p.coords.latitude,p.coords.longitude];
+  if(!nav.me)nav.me=L.circleMarker(pos,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);else nav.me.setLatLng(pos);
+  if(nav.follow)map.panTo(pos);
+  // cari titik rute terdekat, hanya maju dari posisi terakhir supaya bagian loop yang berdekatan tidak tertukar
+  let best=nav.idx,bd=1e9;const a=Math.max(0,nav.idx-15),b=Math.min(nav.line.length-1,nav.idx+400);
+  for(let i=a;i<=b;i++){const d=dist(pos,nav.line[i]);if(d<bd){bd=d;best=i}}
+  if(bd<60&&best>nav.idx)nav.idx=best;
+  const done=nav.cum[nav.idx],sisa=Math.max(0,nav.total-done),menit=(Date.now()-nav.t0)/60000;
+  $('rbDone').textContent=(done/1000).toFixed(2).replace('.',',')+' km';
+  const pace=done>200?menit/(done/1000):0;
+  $('rbInfo').textContent='Sisa '+(sisa/1000).toFixed(2).replace('.',',')+' km'+(pace?' · pace '+Math.floor(pace)+':'+String(Math.round(pace%1*60)).padStart(2,'0')+'/km':'')+(bd>=40?' · KELUAR RUTE ('+Math.round(bd)+' m)':'');
+  $('runbar').classList.toggle('off',bd>=40);
+  if(bd>=40&&Date.now()-nav.lastWarn>20000){nav.lastWarn=Date.now();navigator.vibrate&&navigator.vibrate([300,150,300]);ucap('Keluar dari rute')}
+  const k=Math.floor(done/1000);if(k>nav.km){nav.km=k;navigator.vibrate&&navigator.vibrate(200);ucap(k+' kilometer. Sisa '+(sisa/1000).toFixed(1).replace('.',' koma ')+' kilometer')}
+  if(nav.idx>=nav.line.length-3&&done>nav.total*0.9){ucap('Selesai. Mantap!');selesaiLari()}
+}
+function selesaiLari(){if(!nav)return;navigator.geolocation.clearWatch(nav.watch);try{nav.wl&&nav.wl.release()}catch(e){}
+  if(nav.me)map.removeLayer(nav.me);map.off('dragstart',lepas);
+  const done=nav.cum[nav.idx],menit=Math.round((Date.now()-nav.t0)/60000);nav=null;
+  document.body.classList.remove('lari');$('runbar').classList.remove('on','off');st('Lari selesai: '+(done/1000).toFixed(2)+' km dalam '+menit+' menit.');requestAnimationFrame(fitRoute)}
+$('rbStop').onclick=selesaiLari;
+$('rbCenter').onclick=()=>{if(nav){nav.follow=true;if(nav.me)map.panTo(nav.me.getLatLng())}};
+document.addEventListener('visibilitychange',()=>{if(nav&&document.visibilityState=='visible')try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>nav&&(nav.wl=w))}catch(e){}});
 function go(){return isRun()?runRoute():route()}
 function gpx(r){return'<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Rute Anti Gang" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Lari '+(r.t.summary.length).toFixed(1)+' km</name><trkseg>'+r.line.map(p=>'<trkpt lat="'+p[0].toFixed(6)+'" lon="'+p[1].toFixed(6)+'"/>').join('')+'</trkseg></trk></gpx>'}
 function fmt(r){if(isRun()){const km=r.t.summary.length,m=Math.round(km*6.5);return km.toFixed(1)+' km, \u00b1'+m+' mnt (pace 6:30)'}const m=Math.round(r.t.summary.time/60);return(r.t.summary.length).toFixed(1)+' km, '+(m>=60?Math.floor(m/60)+' j '+m%60+' m':m+' mnt')}
@@ -282,14 +327,15 @@ function show(i){
       pl.on('popupopen',e=>{e.popup.getElement().querySelector('.bk').onclick=()=>{const m=s.c[Math.floor(s.c.length/2)];blocks.push({lat:m[0],lon:m[1]});saveBlk();map.closePopup();go()}})}
   });
   const msg=r.g<1?'Tidak terdeteksi gang di rute ini.':'Masih ada sekitar '+Math.round(r.g)+' m ruas yang kemungkinan gang (merah). Ketuk ruasnya untuk blokir.';
-  $('sum').innerHTML='<div class="sum">'+esc(fmt(r))+'. '+esc(msg)+(r.l>0?' Jalan lingkungan: '+Math.round(r.l)+' m.':'')+'</div><a class="gm" href="'+gmaps(r.line)+'" target="_blank" rel="noopener">'+(isRun()?'Buka rute lari di Google Maps':'Navigasi di Google Maps lewat rute ini')+'</a>'+(isRun()?'<div class="petal"><div style="font-size:13px;margin:10px 0 6px">Buka di Petal Maps, per bagian rute (ketuk bagian berikutnya saat sampai):</div><div style="display:flex;gap:6px">'+petal(r.line).map((u,i)=>'<a href="'+u+'" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:10px 0;border-radius:10px;background:#cf0a2c;color:#fff;font-weight:600;text-decoration:none">'+(i+1)+'/4</a>').join('')+'</div></div><button id="gpxBtn" style="width:100%;margin-top:8px">Simpan GPX (untuk jam lari / Strava)</button>':'');
+  $('sum').innerHTML='<div class="sum">'+esc(fmt(r))+'. '+esc(msg)+(r.l>0?' Jalan lingkungan: '+Math.round(r.l)+' m.':'')+'</div><a class="gm" href="'+gmaps(r.line)+'" target="_blank" rel="noopener">'+(isRun()?'Buka rute lari di Google Maps':'Navigasi di Google Maps lewat rute ini')+'</a>'+(isRun()?'<button id="startRun" style="width:100%;margin-top:8px;min-height:52px;background:#0b4f8a;color:#fff;border:0;border-radius:10px;font-weight:700;font-size:17px">Mulai lari (ikuti rute ini)</button><div class="petal"><div style="font-size:13px;margin:10px 0 6px">Buka di Petal Maps, per bagian rute (ketuk bagian berikutnya saat sampai):</div><div style="display:flex;gap:6px">'+petal(r.line).map((u,i)=>'<a href="'+u+'" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:10px 0;border-radius:10px;background:#cf0a2c;color:#fff;font-weight:600;text-decoration:none">'+(i+1)+'/4</a>').join('')+'</div></div><button id="gpxBtn" style="width:100%;margin-top:8px">Simpan GPX (untuk jam lari / Strava)</button>':'');
+  if(isRun())$('startRun').onclick=()=>mulaiLari(r);
   if(isRun())$('gpxBtn').onclick=()=>{const b=new Blob([gpx(r)],{type:'application/gpx+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rute-lari-'+(r.t.summary.length).toFixed(1)+'km.gpx';document.body.appendChild(a);a.click();a.remove()};
   requestAnimationFrame(fitRoute);
 }
 // titik singgah di sepanjang rute supaya Google Maps ikut jalur yang sama
 // Petal Maps hanya menerima asal dan tujuan, jadi loop dipecah jadi 4 bagian berurutan
 function petal(line){const idx=[0,.25,.5,.75,1].map(f=>Math.min(line.length-1,Math.round((line.length-1)*f)));const ll=i=>line[i][0].toFixed(6)+','+line[i][1].toFixed(6);
-  return idx.slice(0,-1).map((a,k)=>'https://www.petalmaps.com/routes/?saddr='+ll(a)+'&daddr='+ll(idx[k+1])+'&type=walk&utm_source=rute-anti-gang')}
+  return idx.slice(0,-1).map((a,k)=>'https://www.petalmaps.com/routes/?saddr='+ll(a)+'&daddr='+ll(idx[k+1])+'&type=walk&coordinateType=0&utm_source=rute-anti-gang')}
 function gmaps(line){
   const n=3,wps=[];for(let k=1;k<=n;k++){const p=line[Math.floor(line.length*k/(n+1))];wps.push(p[0].toFixed(6)+','+p[1].toFixed(6))}
   const to=isRun()?pts.from:pts.to;
