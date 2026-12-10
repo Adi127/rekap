@@ -177,10 +177,11 @@ menu.addEventListener('click',e=>{const a=e.target.dataset.a;menu.style.display=
 function decode(s){let i=0,lat=0,lon=0,out=[];while(i<s.length){for(const k of[0,1]){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lon+=d;else lat+=d}out.push([lat/1e6,lon/1e6])}return out}
 const dist=(a,b)=>{const R=6371e3,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t;const h=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 
-const GANG_RUN=['alley','driveway','parking_aisle','service_road','drive_through','emergency_access','track'];
+const GANG_RUN=['alley','driveway','parking_aisle','service_road','drive_through','emergency_access'];
+const HUTAN_USE=['path','track','mountain_bike','steps','bridleway'],HUTAN_SURF=['dirt','gravel','path','compacted','impassable'];
 const GANG_USE=['alley','driveway','living_street','parking_aisle','track','footway','path','sidewalk','cycleway','service_road','drive_through','emergency_access'];
 const CST=()=>isRun()?'pedestrian':'auto';
-function costing(){if(isRun())return{pedestrian:{walking_speed:9,alley_factor:8,driveway_factor:8,use_tracks:0.2,use_hills:0.3,walkway_factor:1,sidewalk_factor:1,use_living_streets:0.3}};return{auto:{use_living_streets:0,service_penalty:600,service_factor:8,use_tracks:0,exclude_unpaved:true,width:1.9,alley_factor:10,maneuver_penalty:8}}}
+function costing(){if(isRun())return{pedestrian:{walking_speed:9,alley_factor:8,driveway_factor:8,use_tracks:0,step_penalty:60,use_hills:0.3,walkway_factor:1,sidewalk_factor:1,use_living_streets:0.3}};return{auto:{use_living_streets:0,service_penalty:600,service_factor:8,use_tracks:0,exclude_unpaved:true,width:1.9,alley_factor:10,maneuver_penalty:8}}}
 
 async function post(path,body){const r=await fetch(VAL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
 
@@ -197,11 +198,12 @@ async function analyze(trip){
   const step=Math.max(1,Math.ceil(line.length/900)),shp=line.filter((p,i)=>i%step==0||i==line.length-1).map(p=>({lat:p[0],lon:p[1]}));
   let segs=[];
   try{
-    const j=await post('/trace_attributes',{shape:shp,costing:CST(),costing_options:costing(),shape_match:'edge_walk',filters:{attributes:['edge.road_class','edge.use','edge.names','edge.length','edge.begin_shape_index','edge.end_shape_index','shape'],action:'include'}});
+    const j=await post('/trace_attributes',{shape:shp,costing:CST(),costing_options:costing(),shape_match:'edge_walk',filters:{attributes:['edge.road_class','edge.use','edge.surface','edge.names','edge.length','edge.begin_shape_index','edge.end_shape_index','shape'],action:'include'}});
     const sh=j.shape?decode(j.shape):line;
     segs=j.edges.map(e=>{const c=sh.slice(e.begin_shape_index,e.end_shape_index+1);
-      const lvl=(isRun()?GANG_RUN:GANG_USE).includes(e.use)||e.road_class=='service_other'?2:e.road_class=='residential'?1:0;
-      return{c,lvl,len:(e.length||0)*1000,name:(e.names||[]).join(' / ')}});
+      const hutan=isRun()&&(HUTAN_USE.includes(e.use)||HUTAN_SURF.includes(e.surface));
+      const lvl=hutan||(isRun()?GANG_RUN:GANG_USE).includes(e.use)||e.road_class=='service_other'?2:e.road_class=='residential'?1:0;
+      return{c,lvl,hutan,len:(e.length||0)*1000,name:(e.names||[]).join(' / ')}});
   }catch(e){segs=[{c:line,lvl:0,len:trip.summary.length*1000,name:''}]}
   return{line,segs};
 }
@@ -314,7 +316,7 @@ function go(){return isRun()?runRoute():route()}
 function gpx(r){return'<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Rute Anti Gang" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Lari '+(r.t.summary.length).toFixed(1)+' km</name><trkseg>'+r.line.map(p=>'<trkpt lat="'+p[0].toFixed(6)+'" lon="'+p[1].toFixed(6)+'"/>').join('')+'</trkseg></trk></gpx>'}
 function fmt(r){if(isRun()){const km=r.t.summary.length,m=Math.round(km*6.5);return km.toFixed(1)+' km, \u00b1'+m+' mnt (pace 6:30)'}const m=Math.round(r.t.summary.time/60);return(r.t.summary.length).toFixed(1)+' km, '+(m>=60?Math.floor(m/60)+' j '+m%60+' m':m+' mnt')}
 function renderList(){
-  $('routes').innerHTML=results.map((r,i)=>'<button data-i="'+i+'" class="'+(i==sel?'on':'')+'"><b>Rute '+(i+1)+(r.arah?' ('+r.arah+')':'')+'</b><br>'+fmt(r)+'<br>Gang: '+Math.round(r.g)+' m</button>').join('');
+  $('routes').innerHTML=results.map((r,i)=>'<button data-i="'+i+'" class="'+(i==sel?'on':'')+'"><b>Rute '+(i+1)+(r.arah?' ('+r.arah+')':'')+'</b><br>'+fmt(r)+'<br>'+(isRun()?'Gang/hutan: ':'Gang: ')+Math.round(r.g)+' m</button>').join('');
   $('routes').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;renderList();show(sel)});
 }
 function show(i){
@@ -323,10 +325,11 @@ function show(i){
   L.polyline(r.line,{color:'#fff',weight:10}).addTo(routeLayer);
   r.segs.forEach(s=>{if(s.c.length<2)return;
     const pl=L.polyline(s.c,{color:['#0b4f8a','#e0a100','#c1121f'][s.lvl],weight:s.lvl?7:6}).addTo(routeLayer);
-    if(s.lvl){pl.bindPopup((s.lvl==2?'Kemungkinan gang':'Jalan lingkungan')+(s.name?': '+esc(s.name):'')+' ('+Math.round(s.len)+' m)<br><button class="bk">Blokir ruas ini</button>');
+    if(s.lvl){pl.bindPopup((s.hutan?'Jalur tanah / setapak (hutan)':s.lvl==2?'Kemungkinan gang':'Jalan lingkungan')+(s.name?': '+esc(s.name):'')+' ('+Math.round(s.len)+' m)<br><button class="bk">Blokir ruas ini</button>');
       pl.on('popupopen',e=>{e.popup.getElement().querySelector('.bk').onclick=()=>{const m=s.c[Math.floor(s.c.length/2)];blocks.push({lat:m[0],lon:m[1]});saveBlk();map.closePopup();go()}})}
   });
-  const msg=r.g<1?'Tidak terdeteksi gang di rute ini.':'Masih ada sekitar '+Math.round(r.g)+' m ruas yang kemungkinan gang (merah). Ketuk ruasnya untuk blokir.';
+  const hut=r.segs.filter(x=>x.hutan).reduce((a,x)=>a+x.len,0);
+  const msg=r.g<1?(isRun()?'Tidak terdeteksi gang atau jalur hutan di rute ini.':'Tidak terdeteksi gang di rute ini.'):hut>=1?'Masih ada sekitar '+Math.round(hut)+' m jalur tanah/setapak (merah). Ketuk ruasnya untuk blokir.':'Masih ada sekitar '+Math.round(r.g)+' m ruas yang kemungkinan gang (merah). Ketuk ruasnya untuk blokir.';
   $('sum').innerHTML='<div class="sum">'+esc(fmt(r))+'. '+esc(msg)+(r.l>0?' Jalan lingkungan: '+Math.round(r.l)+' m.':'')+'</div><a class="gm" href="'+gmaps(r.line)+'" target="_blank" rel="noopener">'+(isRun()?'Buka rute lari di Google Maps':'Navigasi di Google Maps lewat rute ini')+'</a>'+(isRun()?'<button id="startRun" style="width:100%;margin-top:8px;min-height:52px;background:#0b4f8a;color:#fff;border:0;border-radius:10px;font-weight:700;font-size:17px">Mulai lari (ikuti rute ini)</button><div class="petal"><div style="font-size:13px;margin:10px 0 6px">Buka di Petal Maps, per bagian rute (ketuk bagian berikutnya saat sampai):</div><div style="display:flex;gap:6px">'+petal(r.line).map((u,i)=>'<a href="'+u+'" target="_blank" rel="noopener" style="flex:1;text-align:center;padding:10px 0;border-radius:10px;background:#cf0a2c;color:#fff;font-weight:600;text-decoration:none">'+(i+1)+'/4</a>').join('')+'</div></div><button id="gpxBtn" style="width:100%;margin-top:8px">Simpan GPX (untuk jam lari / Strava)</button>':'');
   if(isRun())$('startRun').onclick=()=>mulaiLari(r);
   if(isRun())$('gpxBtn').onclick=()=>{const b=new Blob([gpx(r)],{type:'application/gpx+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rute-lari-'+(r.t.summary.length).toFixed(1)+'km.gpx';document.body.appendChild(a);a.click();a.remove()};
