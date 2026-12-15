@@ -4,7 +4,8 @@ Pakai:
     from narasi import buat_narasi
     info = buat_narasi([("Eh, kamu sadar nggak?", 0.3), ("City gagal menang lagi.", 0.4)],
                        "narasi.wav", model="id_ID-news_tts-medium.onnx")
-    # info = {"sr": 22050, "durasi": 12.3, "baris": [(teks, mulai_detik, selesai_detik), ...]}
+    # info = {"sr": 24000, "durasi": 12.3, "baris": [(teks, mulai, selesai), ...],
+    #         "kata": [(kata, mulai, selesai), ...] untuk caption per kata (lihat teks_kata.py), "mesin": "edge"}
 
 - Tiap baris disintesis terpisah dengan kecepatan dan volume sedikit acak supaya tidak monoton.
 - Jeda (detik) setelah tiap baris bisa diatur; pakai jeda lebih panjang sebelum punchline.
@@ -64,29 +65,38 @@ def _synth(voice, text, length_scale):
 
 
 def _edge_synth(text, suara, rate_pct, sr=24000):
-    import asyncio, os, subprocess, tempfile
+    """Kembalikan (audio float32, sr, kata) dengan kata = [(kata, mulai_s, selesai_s)] relatif ke awal audio yang sudah dipotong."""
+    import asyncio, os, subprocess
     import certifi
     bundle = "/root/.ccr/ca-bundle.crt"
     if os.path.exists(bundle):
         certifi.where = lambda: bundle
     import edge_tts
-    fd, mp3 = tempfile.mkstemp(suffix=".mp3"); os.close(fd)
-    try:
-        rate = f"{rate_pct:+d}%"
-        async def go():
-            await edge_tts.Communicate(text, suara, rate=rate).save(mp3)
-        asyncio.run(asyncio.wait_for(go(), timeout=60))
-        if os.path.getsize(mp3) < 1000:
-            raise RuntimeError("audio Edge kosong")
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", mp3, "-f", "f32le", "-ac", "1", "-ar", str(sr), "-"],
-                             capture_output=True, check=True).stdout
-    finally:
-        os.remove(mp3)
+    rate = f"{rate_pct:+d}%"
+    chunks, kata = [], []
+
+    async def go():
+        c = edge_tts.Communicate(text, suara, rate=rate, boundary="WordBoundary")
+        async for ev in c.stream():
+            if ev["type"] == "audio":
+                chunks.append(ev["data"])
+            elif ev["type"] == "WordBoundary":
+                kata.append((ev["text"], ev["offset"] / 1e7, (ev["offset"] + ev["duration"]) / 1e7))
+    asyncio.run(asyncio.wait_for(go(), timeout=60))
+    mp3 = b"".join(chunks)
+    if len(mp3) < 1000:
+        raise RuntimeError("audio Edge kosong")
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-f", "f32le", "-ac", "1", "-ar", str(sr), "-"],
+                         input=mp3, capture_output=True, check=True).stdout
     a = np.frombuffer(raw, np.float32).copy()
     idx = np.where(np.abs(a) > 0.01)[0]
+    t0 = 0.0
     if len(idx):
-        a = a[max(0, idx[0] - 200): idx[-1] + 400]
-    return a, sr
+        s0 = max(0, idx[0] - 200)
+        a = a[s0: idx[-1] + 400]
+        t0 = s0 / sr
+    kata = [(w, max(0.0, s - t0), max(0.0, e - t0)) for (w, s, e) in kata]
+    return a, sr, kata
 
 
 def buat_narasi(baris, out_wav, model="id_ID-news_tts-medium.onnx", kecepatan=0.9, seed=7,
@@ -107,18 +117,26 @@ def _buat(baris, out_wav, model, kecepatan, seed, mesin, suara):
     import wave
     random.seed(seed)
     voice = _load(model) if mesin == "piper" else None
-    out, t, info, sr = [], 0.0, [], 22050
+    out, t, info, sr, kata = [], 0.0, [], 22050, []
     for teks, jeda in baris:
         f = kecepatan * random.uniform(0.94, 1.05)
         if mesin == "edge":
             # kecepatan 0.9 di Piper kira-kira setara +8% di Edge
-            a, sr = _edge_synth(teks, suara, int(round((1.0 / f - 1.0) * 100)))
+            a, sr, kk = _edge_synth(teks, suara, int(round((1.0 / f - 1.0) * 100)))
         else:
             a, sr = _synth(voice, teks, f)
+            kk = None
         a = a * random.uniform(0.88, 1.0)
         mulai = t
         t += len(a) / sr
         info.append((teks, round(mulai, 2), round(t, 2)))
+        if kk is None:  # Piper: perkirakan waktu kata dari panjang huruf
+            ws = teks.split(); tot = sum(len(w) for w in ws) or 1; c = mulai
+            for w in ws:
+                d = (t - mulai) * len(w) / tot
+                kata.append((w, round(c, 3), round(c + d, 3))); c += d
+        else:
+            kata.extend((w, round(mulai + s, 3), round(mulai + e, 3)) for (w, s, e) in kk)
         out.append(a)
         z = int(sr * max(0.0, jeda))
         out.append(np.zeros(z, np.float32))
@@ -129,7 +147,7 @@ def _buat(baris, out_wav, model, kecepatan, seed, mesin, suara):
     with wave.open(out_wav, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
         w.writeframes((y * 32767).astype(np.int16).tobytes())
-    return {"sr": sr, "durasi": round(t, 2), "baris": info, "mesin": mesin}
+    return {"sr": sr, "durasi": round(t, 2), "baris": info, "kata": kata, "mesin": mesin}
 
 
 if __name__ == "__main__":
