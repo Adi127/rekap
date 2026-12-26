@@ -77,8 +77,9 @@ const kmDi=f=>{const v=f*R.n,i=Math.min(R.n-1,Math.floor(v));return campur(R.kmt
 const kakiDi=m=>{let i=0;while(i<R.kaki.length-1&&m>=R.kaki[i+1].i0)i++;return i};
 
 // ---------- peta ----------
+const UBIN='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg';
 const map=new maplibregl.Map({container:'peta',pixelRatio:DPR,preserveDrawingBuffer:true,interactive:false,attributionControl:false,fadeDuration:0,maxTileCacheSize:900,maxPitch:60,center:[110,-7],zoom:5,
-  style:{version:8,sources:{sat:{type:'raster',tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'],tileSize:128,maxzoom:13}},
+  style:{version:8,sources:{sat:{type:'raster',tiles:[UBIN],tileSize:128,maxzoom:13}},
   layers:[{id:'bg',type:'background',paint:{'background-color':'#0b2342'}},{id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':0,'raster-saturation':.3,'raster-contrast':.06,'raster-brightness-min':.06}}]}});
 const siapPeta=new Promise(r=>map.once('load',r));
 const lengkap=ms=>new Promise(r=>{if(map.areTilesLoaded())return r();const t0=performance.now();(function cek(){map.redraw();if(map.areTilesLoaded()||performance.now()-t0>ms)r();else setTimeout(cek,25)})()});
@@ -158,7 +159,11 @@ async function siapkan(){const ia=$('asal');if(!ia.value.trim())ia.value='Bandun
   const kr=[];let h=titik[n][0]<titik[0][0];for(let i=0;i<=n;i++){const k=K[kakiDi(i)],d=R.kam[Math.min(n,i+40)][0]-R.kam[Math.max(0,i-40)][0];if(i==k.i0&&i)h=titik[k.i1][0]<titik[k.i0][0];if(Math.abs(d)*111>k.km*.006)h=d<0;kr.push(h)}R.kiri=m=>kr[jepit(m,0,n)];
   const bb=titik.reduce((q,p)=>q.extend(p),new maplibregl.LngLatBounds(titik[0],titik[0]));map.jumpTo({pitch:0,bearing:0});const u=map.cameraForBounds(bb,{padding:{top:140,bottom:190,left:48,right:48},maxZoom:12});R.luas={center:maplibregl.LngLat.convert(u.center),zoom:u.zoom};
   R.z=rata(titik.map((_,i)=>[Math.max(u.zoom+.35,zk(K[kakiDi(i)])),0]),130).map(q=>q[0]);tempelGps();susunWaktu();daftarFoto()}
-async function muatPeta(){const N=26;for(let i=0;i<=N;i++){const K=kamera(R.total*i/N);map.jumpTo({center:K.center,zoom:K.zoom,pitch:K.pitch});map.redraw();await lengkap(6000);st('Memuat peta '+Math.round(i/N*100)+'%')}}
+// ubin peta diambil banyak sekaligus ke cache browser dulu, baru digambar berurutan
+async function muatPeta(){const N=26,U=new Set(),pindah=i=>{const K=kamera(R.total*i/N);map.jumpTo({center:K.center,zoom:K.zoom,pitch:K.pitch})};
+  try{for(let i=0;i<=N*2;i++){pindah(i/2);for(const t of map.transform.coveringTiles({tileSize:128,minzoom:0,maxzoom:13,roundZoom:true})){const{z,x,y}=t.canonical;U.add(UBIN.replace('{z}',z).replace('{y}',y).replace('{x}',x))}}
+    const A=[...U];let n=0,k=0;const kerja=async()=>{while(k<A.length){const u=A[k++];try{await(await fetch(u,{signal:AbortSignal.timeout(9000)})).arrayBuffer()}catch{}st('Memuat peta '+Math.round(++n/A.length*80)+'%')}};await Promise.all(Array.from({length:12},kerja))}catch(e){console.warn(e)}
+  for(let i=0;i<=N;i++){pindah(i);map.redraw();await lengkap(6000);st('Memuat peta '+(80+Math.round(i/N*20))+'%')}}
 function mainkan(){cancelAnimationFrame(putar);const t0=performance.now();(function f(){const t=Math.min((performance.now()-t0)/1000,R.total-.01);lukis(t);if(t<R.total-.02&&!merekam)putar=requestAnimationFrame(f)})()}
 $('form').onsubmit=async e=>{e.preventDefault();if(merekam)return;document.activeElement?.blur();document.querySelectorAll('.saran').forEach(x=>x.hidden=true);const b=$('buat');b.disabled=true;berkas=null;$('bagi').hidden=true;$('simpan').textContent='Simpan video';cancelAnimationFrame(putar);
   try{st('Mencari tempat...');await Promise.all([siapPeta,document.fonts.load('800 40px PJ'),document.fonts.load('600 20px PJ')]);await siapkan();await muatPeta();$('hasil').classList.add('ada');st('');mainkan();$('layar').scrollIntoView({behavior:'smooth',block:'center'})}
