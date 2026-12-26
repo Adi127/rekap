@@ -102,7 +102,7 @@ details{font-size:13px;color:var(--mut);margin-top:8px}
 <script>
 {
 const VAL='https://valhalla1.openstreetmap.de';
-const PHOTON='https://photon.komoot.io/api/';
+const NOMI='https://nominatim.openstreetmap.org/search';
 const $=id=>document.getElementById(id);
 const st=t=>$('status').textContent=t;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -142,8 +142,11 @@ function setMode(m){
 function fitRoute(){const r=results[sel];if(!r)return;const mob=innerWidth<760;
   map.fitBounds(L.latLngBounds(r.line),mob?{paddingTopLeft:[24,resMode?90:24],paddingBottomRight:[24,panel.offsetHeight+16]}:{paddingTopLeft:[410,30],paddingBottomRight:[30,30]})}
 
-// pencarian tempat (Photon, dibatasi Indonesia)
-let tmr;
+// saran cepat dari daftar tempat di aplikasi; alamat lengkap dicari ke OpenStreetMap hanya saat tombolnya diketuk
+let tmr,daftarT=null,akhirCari=0;const bersih=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(),ingat=new Map();
+const muatT=()=>daftarT??=fetch('data/tempat.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>t.split('\n').filter(Boolean).map(l=>{const[j,n,k,lon,lat]=l.split('|');return{j,n,k,lon:+lon,lat:+lat,b:bersih(n)}})).catch(e=>{daftarT=null;return[]});
+async function saranT(q){q=bersih(q);const w=q.split(' '),c=map.getCenter(),B={k:0,r:.35,c:.6,s:.7,b:.7,p:.9};return(await muatT()).filter(x=>w.every(k=>x.b.includes(k))).map(x=>[(x.b==q?0:x.b.startsWith(q)?1:2)+B[x.j]+Math.min(1.5,dist([c.lat,c.lng],[x.lat,x.lon])/4e5),x]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(a=>a[1])}
+async function cariAlamat(q){const k=bersih(q);if(ingat.has(k))return ingat.get(k);const j=akhirCari+1100-Date.now();if(j>0)await jeda(j);akhirCari=Date.now();const c=map.getCenter();const r=await fetch(NOMI+'?format=jsonv2&limit=6&countrycodes=id&accept-language=id&viewbox='+[c.lng-.5,c.lat+.5,c.lng+.5,c.lat-.5].map(v=>v.toFixed(2))+'&q='+encodeURIComponent(q));if(!r.ok)throw Error(r.status);const L=(await r.json()).map(x=>({n:x.name||x.display_name.split(',')[0],k:x.display_name.split(', ').slice(1,5).join(', '),lat:+x.lat,lon:+x.lon}));ingat.set(k,L);return L}
 ['from','to'].forEach(k=>{
   const inp=$(k),box=$('sug'+k[0].toUpperCase()+k.slice(1));
   inp.addEventListener('input',()=>{clearTimeout(tmr);const q=inp.value.trim();if(q.length<3){box.hidden=true;return}
@@ -152,15 +155,11 @@ let tmr;
     if(m){const lat=+m[1],lon=+m[2];box.innerHTML='<div data-c="1">Pakai koordinat ini<br><small>'+lat.toFixed(6)+', '+lon.toFixed(6)+'</small></div>';box.hidden=false;
       box.firstChild.onclick=()=>{setPt(k,lat,lon);box.hidden=true;map.setView([lat,lon],16)};return}
     if(/maps\.app\.goo\.gl|goo\.gl\/maps/.test(q)){box.innerHTML='<div>Link pendek Google Maps tidak bisa dibaca. Di Google Maps, tekan lama titik lokasinya, salin angka koordinatnya, lalu tempel di sini.</div>';box.hidden=false;return}
-    tmr=setTimeout(async()=>{
-      try{const c=map.getCenter();
-        const r=await fetch(PHOTON+'?q='+encodeURIComponent(q)+'&limit=6&lat='+c.lat+'&lon='+c.lng+'&bbox=94,-11.5,141.5,6.5');
-        const j=await r.json();
-        box.innerHTML=j.features.map((f,i)=>{const p=f.properties;const sub=[p.street,p.district,p.city||p.county,p.state].filter(Boolean).join(', ');return '<div data-i="'+i+'">'+esc(p.name||p.street||'Tanpa nama')+'<br><small>'+esc(sub)+'</small></div>'}).join('')||'<div>Tidak ditemukan</div>';
-        box.hidden=false;
-        box.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>{const f=j.features[+d.dataset.i],[lon,lat]=f.geometry.coordinates;setPt(k,lat,lon,f.properties.name||f.properties.street);box.hidden=true;map.setView([lat,lon],15)});
-      }catch(e){st('Pencarian tempat gagal, cek koneksi.')}
-    },400)});
+    const pilihT=x=>{setPt(k,x.lat,x.lon,x.n);box.hidden=true;map.setView([x.lat,x.lon],15)};
+    const isiT=(L,cari)=>{box.innerHTML=L.map((x,i)=>'<div data-i="'+i+'">'+esc(x.n)+'<br><small>'+esc(x.k)+'</small></div>').join('')+(cari?'<div data-cari="1"><b>Cari alamat atau tempat: '+esc(q)+'</b></div>':L.length?'':'<div>Tidak ditemukan. Coba nama jalan dan kotanya, atau ketuk titiknya di peta.</div>');box.hidden=false;
+      box.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>pilihT(L[+d.dataset.i]));const b=box.querySelector('[data-cari]');if(b)b.onclick=async()=>{b.textContent='Mencari...';setTimeout(()=>box.hidden=false,260);try{isiT(await cariAlamat(q),0)}catch(e){box.innerHTML='<div>Pencarian alamat sedang gagal. Pilih kecamatannya atau ketuk titiknya di peta.</div>'}box.hidden=false}};
+    tmr=setTimeout(async()=>{const L=await saranT(q);if(inp.value.trim()===q)isiT(L,1)},150)});
+  inp.addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();box.querySelector('[data-cari]')?.click()}});
   inp.addEventListener('blur',()=>setTimeout(()=>box.hidden=true,250));
 });
 

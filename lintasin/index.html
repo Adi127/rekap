@@ -29,7 +29,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid
 .pilih{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kk{display:grid;gap:10px;margin-bottom:12px}
 .kk+.kk{border-top:1.5px dashed #3a588a;padding-top:14px}
-#kaki .hps{justify-self:start;font:inherit;font-size:13px;color:var(--redup);background:none;border:0;padding:2px;min-height:32px;text-decoration:underline}
+#kaki .hps,#cekg{justify-self:start;font:inherit;font-size:13px;color:var(--redup);background:none;border:0;padding:2px;min-height:32px;text-decoration:underline}
 .pilih button{font:inherit;font-size:14px;color:var(--kertas);background:var(--laut2);border:1.5px solid #2b4570;border-radius:12px;min-height:46px;padding:0 4px}
 .pilih button[aria-pressed=true]{background:var(--pasir);border-color:var(--pasir);color:#1b1503}
 .utama{font:800 17px PJ,sans-serif;min-height:54px;border:0;border-radius:14px;background:var(--garis);color:#fff}
@@ -60,7 +60,7 @@ details{color:var(--redup);font-size:14px}summary{cursor:pointer;color:var(--ker
   <div class="kolom"><label class="j" for="asal">Dari mana?</label><input type="text" id="asal" placeholder="Bandung" enterkeyhint="next"><div class="saran" id="sAsal" hidden></div></div>
   <div id="kaki"></div>
   <button type="button" class="kedua" id="lanjut">+ Lanjut naik kendaraan lain</button>
-  <div class="kolom"><label class="j" for="lama">Lama perjalanan (boleh dikosongkan)</label><input type="text" id="lama" placeholder="Contoh: 7 jam 30 menit" maxlength="28"></div>
+  <div class="kolom"><label class="j" for="lama">Lama perjalanan (boleh dikosongkan)</label><input type="text" id="lama" placeholder="Contoh: 7 jam 30 menit" maxlength="28"><button type="button" class="hps" id="cekg" style="margin-top:4px">Cek waktunya di Google Maps</button></div>
   <div><span class="j" style="display:block;font-size:14px;color:var(--redup);margin-bottom:5px">Panjang video</span>
   <div class="pilih" id="panjang"><button type="button" data-v="10" aria-pressed="false">10 detik</button><button type="button" data-v="15" aria-pressed="true">15 detik</button><button type="button" data-v="25" aria-pressed="false">25 detik</button></div></div>
   <div><span class="j" style="display:block;font-size:14px;color:var(--redup);margin-bottom:5px">Foto di perjalanan (boleh dikosongkan)</span>
