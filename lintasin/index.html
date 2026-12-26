@@ -52,8 +52,8 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid
 .ft input[type=range]{flex:1;min-width:0;accent-color:var(--garis);height:34px}
 .ft output{font-size:13px;color:var(--pasir);min-width:78px;text-align:right}
 .ft .hps{grid-column:1/-1;justify-self:end;font:inherit;font-size:13px;color:var(--redup);background:none;border:0;padding:6px 4px;min-height:32px;text-decoration:underline}
-details{color:var(--redup);font-size:14px}summary{cursor:pointer;color:var(--kertas)}
-@media(min-width:820px){main{grid-template-columns:380px 1fr;align-items:start}header{grid-column:1/-1}#hasil{grid-row:2/4;grid-column:2}}
+details{color:var(--redup);font-size:13px;margin-top:6px}summary{cursor:pointer;color:var(--redup);text-align:center;list-style:none;text-decoration:underline;padding:12px;font-size:12px}summary::-webkit-details-marker{display:none}
+@media(min-width:820px){main{grid-template-columns:380px 1fr;align-items:start}header,#pasang,details{grid-column:1/-1}#hasil{grid-row:2/4;grid-column:2}}
 </style>
 </head>
 <body>
@@ -77,7 +77,7 @@ details{color:var(--redup);font-size:14px}summary{cursor:pointer;color:var(--ker
   <div class="aksi"><button class="utama" id="simpan">Simpan video</button><button class="kedua" id="ulang">Putar ulang</button><button class="kedua" id="bagi" hidden>Bagikan</button></div>
 </section>
 <button type="button" class="kedua" id="pasang" hidden>Pasang Lintasin di layar HP</button>
-<details><summary>Tentang data dan privasi</summary><p>Titik kota dikirim ke layanan rute terbuka hanya untuk mencari jalurnya. Foto dan videonya diproses di HP ini dan tidak dikirim ke mana pun. Jumlah kunjungan dihitung secara anonim, tanpa nama dan tanpa cookie. Lama perjalanan adalah perkiraan tanpa macet, jadi isi sendiri kalau mau sesuai kenyataan. Garis pesawat dan kapal adalah gambaran, bukan jalur sebenarnya.</p><p>Peta satelit: Sentinel-2 cloudless oleh EOX (data Copernicus Sentinel 2016 dan 2017, CC BY 4.0). Rute dan nama tempat: © OpenStreetMap, Valhalla, BRouter.</p></details>
+<details><summary>Info dan privasi</summary><p>Titik kota dikirim ke layanan rute terbuka hanya untuk mencari jalurnya. Foto dan videonya diproses di HP ini dan tidak dikirim ke mana pun. Jumlah kunjungan dihitung secara anonim, tanpa nama dan tanpa cookie. Lama perjalanan adalah perkiraan tanpa macet, jadi isi sendiri kalau mau sesuai kenyataan. Garis pesawat dan kapal adalah gambaran, bukan jalur sebenarnya.</p><p>Peta satelit: Sentinel-2 cloudless oleh EOX (data Copernicus Sentinel 2016 dan 2017, CC BY 4.0). Rute dan nama tempat: © OpenStreetMap, Valhalla, BRouter.</p></details>
 </main>
 <div id="peta" aria-hidden="true"></div>
 <script src="lib/maplibre-gl.js"></script>
