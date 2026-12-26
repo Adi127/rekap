@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teduh</title>
+<meta name="description" content="Prakiraan cuaca gabungan 7 model dunia dan BMKG, peta satelit dan radar, peta bintang, serta catatan cuaca harian.">
+<meta name="theme-color" content="#14324a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<section id="v-cuaca" class="view on">
+  <header class="hero">
+    <canvas id="langit" aria-hidden="true"></canvas>
+    <div class="top">
+      <button id="btnLok" class="lok"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span id="namaLok">Pilih lokasi</span></button>
+      <button id="btnSimpan" class="bulat" aria-label="Simpan tempat ini" hidden><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.500L6 20z"/></svg></button>
+      <button id="btnBagi" class="bulat" aria-label="Bagikan kartu cuaca" hidden><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6"/></svg></button>
+    </div>
+    <div class="kini"><div id="suhu" class="suhu"></div><h1 id="kondisi">Teduh</h1><p id="ringkas">Pilih lokasi dulu untuk melihat cuaca.</p></div>
+  </header>
+  <main id="isi">
+    <section id="status" class="status"><h2 id="stJudul">Mau lihat cuaca di mana?</h2><p id="stIsi">Lokasi hanya dipakai untuk mengambil data cuaca, dan disimpan di HP ini.</p>
+      <div id="awal" class="aksi"><button class="utama" id="awalGps">Pakai lokasi saya</button><button id="awalCari">Cari tempat</button></div>
+      <div id="cek" class="cek" hidden><span id="cekTeks"></span><button id="cekYa">Sesuai</button><button id="cekKoreksi">Koreksi</button></div>
+      <div id="pilihKoreksi" class="chips" hidden></div>
+    </section>
+    <div id="data" hidden>
+      <section class="tiga" id="kegiatan"></section>
+      <section><div class="kepala"><h2>Per jam</h2><div class="seg" id="segJam"><button data-m="kon" class="on">Gabungan</button><button data-m="mod">7 model</button><button data-m="bmkg">BMKG</button></div></div>
+        <div class="geser" id="jam"></div><p class="cat" id="catJam"></p></section>
+      <section><div class="kepala"><h2>Kata tiap model</h2><span class="ket">3 jam ke depan</span></div>
+        <div class="suara"><b id="psen">–</b><div><p id="suaraTeks"></p><div id="titik" class="titik"></div></div></div>
+        <svg id="grafik" role="img" aria-label="Hujan per jam menurut tiap model"></svg><div id="legenda" class="legenda"></div>
+        <details><summary>Rincian tiap model</summary><div id="tabelModel"></div></details></section>
+      <section><h2>7 hari</h2><div id="hari"></div></section>
+      <section class="malam"><div class="kepala"><h2>Malam ini</h2><span class="ket">21.00–05.00</span></div><div class="mbaris"><b id="mSuhu"></b><span id="mLabel" class="label"></span></div><p id="mTeks"></p></section>
+      <section><h2>Kenapa cuacanya begini?</h2><div id="kenapa"></div></section>
+      <section><h2>Rincian sekarang</h2><div class="ubin" id="ubin"></div></section>
+      <section id="gempa" hidden></section>
+      <section><div class="kepala"><h2>Suasana</h2><span class="ket">ganti pemandangan di atas</span></div><div class="chips" id="suasana"></div></section>
+      <section class="sumber"><h2>Sumber data</h2><p>Prakiraan: ECMWF, GFS, ICON, JMA, UKMO, CMA, dan GEM lewat <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Prakiraan resmi dan gempa: <a href="https://www.bmkg.go.id/">BMKG</a>. Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Satelit Himawari-9: <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a>. Udara: CAMS. Peta dan nama tempat: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. <a href="LISENSI.txt">Lisensi lain</a>.</p><p id="diag"></p><p>Untuk keputusan keselamatan, ikuti <a href="https://www.bmkg.go.id/cuaca/peringatan-dini-cuaca">peringatan dini BMKG</a>.</p></section>
+    </div>
+  </main>
+</section>
+
+<section id="v-peta" class="view penuh"><div id="peta"></div>
+  <div class="petaAtas"><div class="seg" id="segPeta"><button data-l="ir" class="on">Suhu awan</button><button data-l="vis">Foto awan</button><button data-l="radar">Radar hujan</button></div></div>
+  <div class="petaBawah"><button id="putar" class="utama">Putar</button><input id="frame" type="range" min="0" max="0" value="0" aria-label="Waktu citra"><b id="petaJam">–</b><p id="petaKet"></p></div></section>
+
+<section id="v-bintang" class="view penuh gelap"><canvas id="bintang" aria-label="Peta bintang. Geser untuk melihat arah lain, cubit untuk memperbesar."></canvas>
+  <div class="bAtas"><h2>Langit malam</h2><p id="bInfo"></p><div class="chips" id="bBenda"></div></div>
+  <div class="bBawah"><div class="bWaktu"><button id="bMundur" aria-label="Malam sebelumnya">‹</button><b id="bJam"></b><button id="bKini">Sekarang</button><button id="bMaju" aria-label="Malam berikutnya">›</button></div>
+    <input id="bGeser" type="range" min="0" max="1439" aria-label="Jam, siang ke siang berikutnya">
+    <div class="chips"><button id="bGyro">Ikuti arah HP</button><button id="bGaris" class="on">Garis rasi</button><button id="bNama" class="on">Nama</button><button id="bKota">Langit kota</button></div></div></section>
+
+<section id="v-memori" class="view"><main class="mem"><h1>Catatan langit</h1>
+  <section><div class="kepala"><h2>Hari ini, dulu</h2><div class="seg" id="segDulu"><button data-y="1" class="on">1 th</button><button data-y="2">2 th</button><button data-y="3">3 th</button><button data-y="5">5 th</button></div></div><p id="dulu">Pilih lokasi dulu di tab Cuaca.</p></section>
+  <button class="utama lebar" id="mTambah">Tambah momen</button>
+  <section><div class="kepala"><button id="kMundur" class="bulat2" aria-label="Bulan sebelumnya">‹</button><h2 id="kJudul"></h2><button id="kMaju" class="bulat2" aria-label="Bulan berikutnya">›</button></div><div id="kal" class="kal"></div><p id="kHari" class="cat">Ketuk tanggal untuk melihat cuacanya.</p></section>
+  <div id="momen"></div>
+  <section><h2>Cadangan</h2><p>Momen tersimpan di HP ini saja. Ekspor sesekali supaya aman kalau ganti HP.</p><div class="aksi"><button id="mEkspor">Ekspor</button><button id="mImpor">Impor</button><input id="mFile" type="file" accept=".json,application/json" hidden></div><p id="mPesan" class="cat"></p></section></main></section>
+
+<nav id="nav"><button data-v="cuaca" class="on"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11.200 3.500 3.500 0 0 0 7 18z"/></svg>Cuaca</button><button data-v="peta"><svg viewBox="0 0 24 24"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14"/></svg>Peta</button><button data-v="bintang"><svg viewBox="0 0 24 24"><path d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/></svg>Bintang</button><button data-v="memori"><svg viewBox="0 0 24 24"><path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/></svg>Catatan</button></nav>
+
+<dialog id="dCari"><div class="dk"><input id="q" type="search" placeholder="Kota, kecamatan, atau kelurahan" autocomplete="off"><button class="tutup" aria-label="Tutup">×</button></div><button id="gps" class="utama lebar">Pakai lokasi saya</button><p id="cariPesan" class="cat"></p><div id="hasil"></div></dialog>
+<dialog id="dMomen"><form id="fMomen"><div class="dk"><h2>Tambah momen</h2><button type="button" class="tutup" aria-label="Tutup">×</button></div><label>Foto (boleh kosong)<input id="mfFoto" type="file" accept="image/*"></label><label>Tanggal<input id="mfTgl" type="date" required></label><label>Catatan<textarea id="mfCat" rows="3" maxlength="400"></textarea></label><p class="cat" id="mfLok"></p><button class="utama lebar">Simpan</button></form></dialog>
+<div id="toast" role="status"></div>
+<script src="gambar.js"></script><script src="app.js"></script><script src="peta.js"></script><script src="bintang.js"></script><script src="memori.js"></script>
+</body></html>
