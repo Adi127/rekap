@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),W=1080,H=1920,FPS=30,DPR=3;
 const st=t=>{$('status').textContent=t};
 const VAL='https://valhalla1.openstreetmap.de/route',BRO='https://brouter.de/brouter';
-const JENIS={mobil:'Mobil',motor:'Motor',bus:'Bus',kereta:'Kereta',kapal:'Kapal',pesawat:'Pesawat'},MAKSKAKI=5;
+const JENIS={mobil:'Mobil',motor:'Motor',bus:'Bus',kereta:'Kereta',kapal:'Kapal',pesawat:'Pesawat'},MAKSKAKI=8;
 const asal={x:null},kaki=[{v:'mobil',x:null,teks:''}],opsi={panjang:'15'};
 let R=null,putar=0,merekam=false,berkas=null;
 
@@ -185,3 +185,9 @@ $('simpan').onclick=async()=>{if(!R||merekam)return;if(berkas)return unduh();mer
   catch(x){console.error(x);b.textContent='Simpan video';st(x.message=='codec'?'Browser ini belum bisa membuat video. Coba buka di Chrome terbaru.':'Video gagal dibuat. Tutup aplikasi lain, lalu coba lagi.')}
   merekam=false;b.disabled=$('buat').disabled=false};
 $('bagi').onclick=()=>navigator.share({files:[new File([berkas],namaBerkas(),{type:'video/mp4'})]}).catch(()=>{});
+
+// pasang ke layar HP
+let pasang;const tp=document.getElementById('pasang');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();pasang=e;if(tp)tp.hidden=false});
+addEventListener('appinstalled',()=>{if(tp)tp.hidden=true});
+if(tp)tp.onclick=async()=>{if(!pasang)return;pasang.prompt();await pasang.userChoice;pasang=null;tp.hidden=true};

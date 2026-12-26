@@ -1,0 +1,31 @@
+{
+ "name": "Lintasin",
+ "short_name": "Lintasin",
+ "description": "Ubah perjalananmu jadi video peta animasi.",
+ "lang": "id",
+ "id": "/lintasin",
+ "start_url": "app",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0a1a33",
+ "theme_color": "#0a1a33",
+ "icons": [
+  {
+   "src": "ikon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "ikon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "ikon-masker.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

@@ -7,6 +7,9 @@
 <title>Lintasin</title>
 <meta name="description" content="Ubah perjalananmu jadi video peta animasi.">
 <meta name="theme-color" content="#0a1a33">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-apple.png">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
 @font-face{font-family:PJ;font-weight:800;src:url(lib/pjs-800.woff2)}
@@ -73,6 +76,7 @@ details{color:var(--redup);font-size:14px}summary{cursor:pointer;color:var(--ker
   <canvas id="layar" width="1080" height="1920"></canvas>
   <div class="aksi"><button class="utama" id="simpan">Simpan video</button><button class="kedua" id="ulang">Putar ulang</button><button class="kedua" id="bagi" hidden>Bagikan</button></div>
 </section>
+<button type="button" class="kedua" id="pasang" hidden>Pasang Lintasin di layar HP</button>
 <details><summary>Tentang data dan privasi</summary><p>Titik kota dikirim ke layanan rute terbuka hanya untuk mencari jalurnya. Foto dan videonya diproses di HP ini dan tidak dikirim ke mana pun. Jumlah kunjungan dihitung secara anonim, tanpa nama dan tanpa cookie. Lama perjalanan adalah perkiraan tanpa macet, jadi isi sendiri kalau mau sesuai kenyataan. Garis pesawat dan kapal adalah gambaran, bukan jalur sebenarnya.</p><p>Peta satelit: Sentinel-2 cloudless oleh EOX (data Copernicus Sentinel 2016 dan 2017, CC BY 4.0). Rute dan nama tempat: © OpenStreetMap, Valhalla, BRouter.</p></details>
 </main>
 <div id="peta" aria-hidden="true"></div>

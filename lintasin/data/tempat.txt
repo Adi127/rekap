@@ -4390,7 +4390,7 @@ s|Stasiun Kedunggedeh|Stasiun kereta|107.2612|-6.2699
 p|Pelabuhan Perhubungan|Pelabuhan|106.5548|-5.8235
 p|Pelabuhan Penyeberangan Pulau Kelapa|Pelabuhan|106.5734|-5.6570
 s|Stasiun Cempaka|Stasiun kereta|104.8196|-4.7937
-s|Stasiun Ketapang|Stasiun kereta|104.7987|-4.7174
+s|Stasiun Ketapang|Lampung Utara|104.7987|-4.7174
 s|Stasiun Negara Ratu|Stasiun kereta|104.7377|-4.6568
 s|Stasiun Tulungbuyut|Stasiun kereta|104.6652|-4.6260
 s|Stasiun Tanjungkarang|Stasiun kereta|105.2601|-5.4088
@@ -4923,8 +4923,7 @@ s|Stasiun Rogojampi|Stasiun kereta|114.2924|-8.3047
 b|Bandara Banyuwangi|Bandara BWX|114.3409|-8.3118
 s|Stasiun Banyuwangi Kota|Stasiun kereta|114.3407|-8.2229
 s|Stasiun Argopuro|Stasiun kereta|114.3692|-8.1835
-s|Stasiun Ketapang|Stasiun kereta|114.3971|-8.1412
-p|Pelabuhan Ketapang|Pelabuhan|114.4005|-8.1426
+s|Stasiun Ketapang|Banyuwangi, Jawa Timur|114.3971|-8.1412
 p|Pelabuhan Benoa/Denpasar|Pelabuhan|115.2118|-8.7466
 p|Pelabuhan Benoa|Pelabuhan|115.2125|-8.7424
 p|Pelabuhan ferry Nusa Penida (Sampalan)|Pelabuhan|115.5541|-8.6724
@@ -4933,7 +4932,6 @@ p|Pelabuhan Carik|Pelabuhan|116.4269|-8.2223
 p|Pelabuhan rakyat|Pelabuhan|116.6736|-8.4990
 p|Pelabuhan ferry Waingapu|Pelabuhan|120.2473|-9.6366
 p|Pelabuhan ferry Waikelo|Pelabuhan|119.2293|-9.3845
-p|Pelabuhan ferry Sape|Pelabuhan|119.0218|-8.5726
 p|Pelabuhan ferry Pattumbukang|Pelabuhan|120.4962|-6.3922
 p|Pelabuhan ferry Pamatata|Pelabuhan|120.5179|-5.8349
 p|Pelabuhan Lakkang|Pelabuhan|119.4669|-5.1197
@@ -5225,7 +5223,6 @@ b|Bandara Dewadaru|Bandara KWB|110.4761|-5.7989
 b|Bandara Trunojoyo|Bandara SUP|113.8881|-7.0226
 b|Bandara Harun Thohir|Bandara BXW|112.6797|-5.7247
 b|Bandara Lunyuk|Bandara LYK|117.2152|-8.9893
-p|Pelabuhan Penyeberangan Ketapang|Pelabuhan|114.4000|-8.1430
 b|Bandara Ngurah Rai|Bandara DPS|115.1674|-8.7466
 p|Pelabuhan Jangkar|Pelabuhan|114.2120|-7.7170
 b|Bandara Zainuddin Abdul Madjid|Bandara LOP|116.2777|-8.7591
@@ -5422,3 +5419,16 @@ b|Bandara Mozes Kilangin|Bandara TIM|136.8794|-4.5239
 k|Jakarta|Ibu kota|106.8272|-6.1754
 k|Jogja|Kota, DI Yogyakarta|110.3675|-7.7970
 k|Solo|Kota, Jawa Tengah|110.8243|-7.5695
+p|Pelabuhan Ketapang|Banyuwangi, Jawa Timur|114.4005|-8.1426
+p|Pelabuhan Gilimanuk|Jembrana, Bali|114.4362|-8.1617
+p|Pelabuhan Padangbai|Karangasem, Bali|115.5090|-8.5334
+p|Pelabuhan Lembar|Lombok Barat, NTB|116.0735|-8.7295
+p|Pelabuhan Kayangan|Lombok Timur, NTB|116.6746|-8.4867
+p|Pelabuhan Poto Tano|Sumbawa Barat, NTB|116.8309|-8.5216
+p|Pelabuhan Sape|Bima, NTB|119.0218|-8.5726
+p|Pelabuhan Labuan Bajo|Manggarai Barat, NTT|119.8758|-8.4917
+p|Pelabuhan Merak|Cilegon, Banten|105.9960|-5.9298
+p|Pelabuhan Tanjung Priok|Jakarta Utara|106.8805|-6.1046
+p|Pelabuhan Tanjung Perak|Surabaya, Jawa Timur|112.7329|-7.1989
+p|Pelabuhan Tanjung Emas|Semarang, Jawa Tengah|110.4283|-6.9465
+p|Pelabuhan Soekarno-Hatta Makassar|Makassar, Sulawesi Selatan|119.4091|-5.1231
