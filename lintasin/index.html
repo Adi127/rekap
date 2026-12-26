@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Lintasin</title>
+<meta name="description" content="Ubah perjalananmu jadi video peta animasi.">
+<meta name="theme-color" content="#0a1a33">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+@font-face{font-family:PJ;font-weight:800;src:url(lib/pjs-800.woff2)}
+@font-face{font-family:PJ;font-weight:600;src:url(lib/pjs-600.woff2)}
+:root{--laut:#0a1a33;--laut2:#13294b;--garis:#ff3b30;--pasir:#ffc83d;--kertas:#f7f3ea;--redup:#a9b8d0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--laut);color:var(--kertas);font:600 16px/1.45 PJ,system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom));display:grid;gap:18px}
+header h1{font-weight:800;font-size:28px;line-height:1;margin:0;letter-spacing:-.02em}
+header h1 i{display:inline-block;width:34px;height:5px;border-radius:3px;background:var(--garis);margin-left:8px;vertical-align:5px}
+header p{margin:6px 0 0;color:var(--redup)}
+form{display:grid;gap:12px}
+.kolom{position:relative}
+label.j{display:block;font-size:14px;color:var(--redup);margin-bottom:5px}
+input[type=text]{width:100%;font:inherit;color:var(--kertas);background:var(--laut2);border:1.5px solid #2b4570;border-radius:12px;padding:13px 14px}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--pasir);outline-offset:2px}
+.saran{position:absolute;z-index:9;left:0;right:0;top:100%;margin-top:4px;background:var(--kertas);color:#13213a;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px #0008}
+.saran button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px solid #ddd5c4;padding:11px 14px;color:inherit}
+.saran small{display:block;color:#5b6780}
+.pilih{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pilih button{font:inherit;font-size:14px;color:var(--kertas);background:var(--laut2);border:1.5px solid #2b4570;border-radius:12px;min-height:46px;padding:0 4px}
+.pilih button[aria-pressed=true]{background:var(--pasir);border-color:var(--pasir);color:#1b1503}
+.utama{font:800 17px PJ,sans-serif;min-height:54px;border:0;border-radius:14px;background:var(--garis);color:#fff}
+.utama:disabled{opacity:.55}
+.kedua{font:inherit;min-height:50px;border:1.5px solid #3a588a;border-radius:14px;background:none;color:var(--kertas)}
+#status{min-height:1.45em;margin:0;color:var(--pasir)}
+#hasil{display:none;gap:12px}
+#hasil.ada{display:grid}
+#layar{width:100%;max-width:400px;margin:0 auto;aspect-ratio:9/16;border-radius:18px;background:#061022;display:block}
+.aksi{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:400px;width:100%;margin:0 auto}
+.aksi .utama{grid-column:1/-1}
+#peta{position:fixed;left:-5000px;top:0;width:360px;height:640px;visibility:visible}
+details{color:var(--redup);font-size:14px}summary{cursor:pointer;color:var(--kertas)}
+@media(min-width:820px){main{grid-template-columns:380px 1fr;align-items:start}header{grid-column:1/-1}#hasil{grid-row:2/4;grid-column:2}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Lintasin<i></i></h1><p>Ubah perjalananmu jadi video peta.</p></header>
+<form id="form" autocomplete="off">
+  <div class="kolom"><label class="j" for="asal">Dari mana?</label><input type="text" id="asal" placeholder="Bandung" enterkeyhint="next"><div class="saran" id="sAsal" hidden></div></div>
+  <div class="kolom"><label class="j" for="tujuan">Ke mana?</label><input type="text" id="tujuan" placeholder="Patebon" enterkeyhint="go"><div class="saran" id="sTujuan" hidden></div></div>
+  <div><span class="j" style="display:block;font-size:14px;color:var(--redup);margin-bottom:5px">Naik apa?</span>
+  <div class="pilih" id="kendaraan"><button type="button" data-v="mobil" aria-pressed="true">Mobil</button><button type="button" data-v="motor" aria-pressed="false">Motor</button><button type="button" data-v="bus" aria-pressed="false">Bus</button><button type="button" data-v="pesawat" aria-pressed="false">Pesawat</button></div></div>
+  <div class="kolom"><label class="j" for="lama">Lama perjalanan (boleh dikosongkan)</label><input type="text" id="lama" placeholder="Contoh: 7 jam 30 menit" maxlength="28"></div>
+  <div><span class="j" style="display:block;font-size:14px;color:var(--redup);margin-bottom:5px">Panjang video</span>
+  <div class="pilih" id="panjang" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-v="10" aria-pressed="false">10 detik</button><button type="button" data-v="15" aria-pressed="true">15 detik</button><button type="button" data-v="25" aria-pressed="false">25 detik</button></div></div>
+  <button class="utama" id="buat">Lintasin!</button>
+  <p id="status" role="status"></p>
+</form>
+<section id="hasil" aria-label="Hasil video">
+  <canvas id="layar" width="1080" height="1920"></canvas>
+  <div class="aksi"><button class="utama" id="simpan">Simpan video</button><button class="kedua" id="ulang">Putar ulang</button><button class="kedua" id="bagi" hidden>Bagikan</button></div>
+</section>
+<details><summary>Tentang data dan privasi</summary><p>Nama tempat dikirim ke layanan peta terbuka untuk mencari lokasi dan rutenya. Videonya dibuat di HP ini dan tidak dikirim ke mana pun. Lama perjalanan adalah perkiraan tanpa macet, jadi isi sendiri kalau mau sesuai kenyataan.</p><p>Peta satelit: Sentinel-2 cloudless oleh EOX (data Copernicus Sentinel 2016 dan 2017, CC BY 4.0). Rute dan nama tempat: © OpenStreetMap, Valhalla, Photon.</p></details>
+</main>
+<div id="peta" aria-hidden="true"></div>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/mp4-muxer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
