@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),W=1080,H=1920,FPS=30,DPR=3;
 const st=t=>{$('status').textContent=t};
 const VAL='https://valhalla1.openstreetmap.de/route',BRO='https://brouter.de/brouter';
 const JENIS={mobil:'Mobil',motor:'Motor',bus:'Bus',kereta:'Kereta',kapal:'Kapal',pesawat:'Pesawat'},MAKSKAKI=8;
-const asal={x:null},kaki=[{v:'mobil',x:null,teks:''}],opsi={panjang:'15',arah:'samping'};
+const asal={x:null},kaki=[{v:'mobil',x:null,teks:''}],opsi={panjang:'15',arah:'jalan'};
 let R=null,putar=0,merekam=false,berkas=null;
 
 // ---------- tempat (daftar sendiri, tidak dikirim ke mana pun) ----------
