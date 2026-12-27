@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),W=1080,H=1920,FPS=30,DPR=3;
 const st=t=>{$('status').textContent=t};
 const VAL='https://valhalla1.openstreetmap.de/route',BRO='https://brouter.de/brouter';
 const JENIS={mobil:'Mobil',motor:'Motor',bus:'Bus',kereta:'Kereta',kapal:'Kapal',pesawat:'Pesawat'},MAKSKAKI=8;
-const asal={x:null},kaki=[{v:'mobil',x:null,teks:''}],opsi={panjang:'15'};
+const asal={x:null},kaki=[{v:'mobil',x:null,teks:''}],opsi={panjang:'15',arah:'samping'};
 let R=null,putar=0,merekam=false,berkas=null;
 
 // ---------- tempat (daftar sendiri, tidak dikirim ke mana pun) ----------
@@ -19,6 +19,7 @@ function pasangCari(inp,box,simpan,v){let no=0;inp.oninput=async()=>{simpan(null
 pasangCari($('asal'),$('sAsal'),(x)=>asal.x=x,()=>kaki[0].v);
 
 // ---------- form ----------
+$('arah').onclick=e=>{const b=e.target.closest('button');if(!b)return;opsi.arah=b.dataset.v;for(const x of $('arah').children)x.setAttribute('aria-pressed',x===b);berkas=null;$('bagi').hidden=true;$('simpan').textContent='Simpan video';if(R&&!merekam&&$('hasil').classList.contains('ada'))mainkan()};
 $('panjang').onclick=e=>{const b=e.target.closest('button');if(!b)return;opsi.panjang=b.dataset.v;for(const x of $('panjang').children)x.setAttribute('aria-pressed',x===b)};
 const darat=v=>v=='mobil'||v=='motor'||v=='bus',MAKSLEWAT=3;
 function daftarKaki(){const box=$('kaki');box.innerHTML='';kaki.forEach((k,i)=>{const d=document.createElement('div');d.className='kk';
@@ -103,6 +104,15 @@ const KEND={
  kapal(){c.fillStyle='#f7f3ea';kotak(-86,-104,142,40,8);c.fill();kotak(-62,-138,92,38,8);c.fill();c.fillStyle='#ff3b30';kotak(-30,-172,30,38,4);c.fill();c.fillStyle='#203a5e';for(let i=0;i<5;i++){c.beginPath();c.arc(-66+i*26,-84,8,0,7);c.fill()}for(let i=0;i<3;i++){kotak(-52+i*27,-128,19,17,3);c.fill()}poli([[-126,-66],[132,-66],[96,-4],[-104,-4]],'#2e6bd6');poli([[-112,-24],[107,-24],[96,-4],[-104,-4]],'#ff3b30');c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=7;c.lineCap='round';c.beginPath();for(let i=-5;i<6;i++){c.moveTo(i*26-10,4);c.quadraticCurveTo(i*26,-5,i*26+10,4)}c.stroke()},
  pesawat(){c.fillStyle='#f7f3ea';c.beginPath();c.moveTo(0,-96);c.bezierCurveTo(20,-76,18,-40,18,40);c.lineTo(10,84);c.lineTo(-10,84);c.lineTo(-18,40);c.bezierCurveTo(-18,-40,-20,-76,0,-96);c.fill();poli([[14,-28],[108,34],[108,54],[14,24]],'#d7deea');poli([[-14,-28],[-108,34],[-108,54],[-14,24]],'#d7deea');poli([[8,56],[42,82],[42,94],[-42,94],[-42,82],[-8,56]],'#ff3b30');c.fillStyle='#203a5e';c.beginPath();c.arc(0,-70,9,Math.PI,0);c.fill()}
 };
+// tampak atas, moncong menghadap ke atas; dipakai saat kendaraan diputar mengikuti jalan
+const ATAS={
+ mobil(){c.fillStyle='#14171f';for(const[x,y]of[[-45,-52],[33,-52],[-45,30],[33,30]]){kotak(x,y,12,28,5);c.fill()}c.fillStyle='#ffc83d';kotak(-40,-80,80,158,26);c.fill();c.fillStyle='#e9ad1c';kotak(-28,-34,56,74,12);c.fill();poli([[-31,-28],[31,-28],[24,-6],[-24,-6]],'#203a5e');poli([[-24,38],[24,38],[30,54],[-30,54]],'#203a5e');c.fillStyle='#8a5a2b';kotak(-19,2,38,28,5);c.fill();c.fillStyle='#fff6cf';kotak(-33,-79,16,9,4);c.fill();kotak(17,-79,16,9,4);c.fill();c.fillStyle='#d9281e';kotak(-33,69,16,8,3);c.fill();kotak(17,69,16,8,3);c.fill()},
+ bus(){c.fillStyle='#14171f';for(const[x,y]of[[-49,-70],[37,-70],[-49,54],[37,54]]){kotak(x,y,12,32,5);c.fill()}c.fillStyle='#f7f3ea';kotak(-44,-112,88,226,18);c.fill();c.fillStyle='#ff3b30';c.fillRect(-44,-62,88,14);c.fillRect(-44,92,88,10);c.fillStyle='#203a5e';kotak(-37,-104,74,24,8);c.fill();c.fillStyle='#cfd6e2';kotak(-24,-30,48,42,8);c.fill();kotak(-24,32,48,42,8);c.fill();c.fillStyle='#fff6cf';kotak(-36,-113,16,7,3);c.fill();kotak(20,-113,16,7,3);c.fill()},
+ motor(){c.fillStyle='#14171f';kotak(-8,-74,16,46,8);c.fill();kotak(-9,30,18,46,8);c.fill();c.fillStyle='#ff3b30';kotak(-14,-44,28,88,13);c.fill();c.strokeStyle='#c9ced8';c.lineWidth=8;c.lineCap='round';c.beginPath();c.moveTo(-34,-30);c.lineTo(34,-30);c.stroke();c.strokeStyle='#2e6bd6';c.lineWidth=15;c.beginPath();c.moveTo(-20,6);c.lineTo(-32,-26);c.moveTo(20,6);c.lineTo(32,-26);c.stroke();c.fillStyle='#2e6bd6';c.beginPath();c.ellipse(0,8,29,19,0,0,7);c.fill();c.fillStyle='#8a5a2b';kotak(-20,32,40,30,6);c.fill();c.fillStyle='#ffc83d';c.beginPath();c.arc(0,-4,20,0,7);c.fill();c.fillStyle='#203a5e';c.beginPath();c.arc(0,-6,19,Math.PI*1.2,Math.PI*1.8);c.fill()},
+ kapal(){c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(-40,104);c.quadraticCurveTo(-54,140,-72,162);c.moveTo(40,104);c.quadraticCurveTo(54,140,72,162);c.stroke();c.fillStyle='#2e6bd6';c.beginPath();c.moveTo(0,-140);c.bezierCurveTo(42,-104,52,-60,52,-10);c.lineTo(48,112);c.lineTo(-48,112);c.lineTo(-52,-10);c.bezierCurveTo(-52,-60,-42,-104,0,-140);c.fill();c.fillStyle='#d7b27a';c.beginPath();c.moveTo(0,-116);c.bezierCurveTo(30,-88,38,-54,38,-10);c.lineTo(36,100);c.lineTo(-36,100);c.lineTo(-38,-10);c.bezierCurveTo(-38,-54,-30,-88,0,-116);c.fill();c.fillStyle='#f7f3ea';kotak(-30,-44,60,118,9);c.fill();c.fillStyle='#203a5e';kotak(-24,-36,48,17,5);c.fill();c.fillStyle='#ff3b30';c.beginPath();c.arc(0,30,17,0,7);c.fill();c.fillStyle='#14171f';c.beginPath();c.arc(0,30,9,0,7);c.fill()},
+ loko(){c.fillStyle='#2e6bd6';c.beginPath();c.moveTo(-32,56);c.lineTo(-32,-24);c.quadraticCurveTo(-28,-64,0,-68);c.quadraticCurveTo(28,-64,32,-24);c.lineTo(32,56);c.fill();c.fillStyle='#d7ecff';c.beginPath();c.moveTo(-23,-26);c.quadraticCurveTo(-18,-52,0,-55);c.quadraticCurveTo(18,-52,23,-26);c.fill();c.fillStyle='#ffc83d';c.fillRect(-32,-10,64,12);c.fillStyle='#1f4fa3';kotak(-18,12,36,32,6);c.fill()},
+ gerbong(){c.fillStyle='#f7f3ea';kotak(-31,-52,62,104,9);c.fill();c.fillStyle='#ff3b30';c.fillRect(-31,-52,9,104);c.fillRect(22,-52,9,104);c.fillStyle='#cfd6e2';kotak(-13,-36,26,28,5);c.fill();kotak(-13,8,26,28,5);c.fill()}
+};
 function kamera(t){const{I,D,O,n}=R;const p=maju(t),i=p*n,q=R.kam[Math.round(jepit(i,0,n))];
   const zi=R.z[Math.round(jepit(i,0,n))],masuk=halus((t-.7)/(I-.55)),keluar=halus((t-I-D-.15)/(O*.52)),k=masuk*(1-keluar);
   const A=maplibregl.MercatorCoordinate.fromLngLat(R.luas.center),B=maplibregl.MercatorCoordinate.fromLngLat(q),e=k;
@@ -131,7 +141,16 @@ function gambar(t,K,diam){const{n,titik}=R;
   // kendaraan
   let mk=jepit((t-.6)/.35),kn=kakiDi(m);const gt=R.ganti.find(g=>t-R.I>=g.a&&t-R.I<=g.a+g.d);if(gt){const u=t-R.I-gt.a;kn=u<.3?gt.ganti-1:gt.ganti;mk=u<.3?1-u/.3:pop((u-.3)/.35)}
   if(mk>.01){const V=R.kaki[kn].v,ar=V=='pesawat'?25:12,k0=R.kaki[kn],[x,y]=pr(akhir),u=pr(titik[Math.max(k0.i0,m-ar)]),v=pr(titik[Math.min(k0.i1,m+ar)]),jl=!gt&&t>R.I&&t<R.I+R.D;c.save();c.translate(x,y);const s=(V=='pesawat'?1.25:1.2)*mk;
-    if(V!='pesawat'){c.fillStyle=V=='kapal'?'rgba(255,255,255,.35)':'rgba(0,0,0,.32)';c.beginPath();c.ellipse(0,4,(V=='kereta'?165:V=='kapal'?135:110)*s,17*s,0,0,7);c.fill();c.scale(R.kiri(jepit(m,k0.i0,k0.i1-1))?-s:s,s);if(V=='kapal')c.rotate(.035*Math.sin(t*3));else if(jl)c.translate(0,-3*Math.abs(Math.sin(t*17)));KEND[V]()}
+    if(V!='pesawat'&&opsi.arah=='jalan'){
+      // titik sejauh d piksel di depan (atau di belakang) kendaraan; di luar ujung jalur diteruskan lurus
+      const M=k0.ml,e0=jepit(i-k0.i0,0,M.length-1),j0=Math.floor(e0),j1=Math.min(j0+1,M.length-1),dasar=pr([campur(M[j0][0],M[j1][0],e0-j0),campur(M[j0][1],M[j1][1],e0-j0)]);
+      const geser=d=>{const w=d<0?-1:1;let sisa=Math.abs(d),q=dasar;for(let j=d<0?j0:j1;j>=0&&j<M.length;j+=w){const e=pr(M[j]),l=Math.hypot(e[0]-q[0],e[1]-q[1]);if(l>=sisa)return{q:[q[0]+(e[0]-q[0])*sisa/l,q[1]+(e[1]-q[1])*sisa/l],sisa:0};sisa-=l;q=e}return{q,sisa}};
+      const P=geser(-95).q,Q=geser(95).q,pl=Math.hypot(Q[0]-P[0],Q[1]-P[1])||1,hd=[(Q[0]-P[0])/pl,(Q[1]-P[1])/pl];c.translate(-x,-y);
+      const ujung=d=>{const e=geser(d),w=e.sisa*Math.sign(d);return[e.q[0]+hd[0]*w,e.q[1]+hd[1]*w]};
+      const taruh=(o,q,an,k)=>{c.save();c.translate(q[0]+7,q[1]+10);c.rotate(an);c.scale(s*k,s*k);c.fillStyle='rgba(0,0,0,.3)';kotak(...({kapal:[-50,-120,100,232,46],bus:[-44,-112,88,226,18],loko:[-32,-62,64,118,18],gerbong:[-31,-52,62,104,9],motor:[-22,-72,44,146,18]}[o]||[-40,-80,80,158,26]));c.fill();c.restore();c.save();c.translate(...q);c.rotate(an);c.scale(s*k,s*k);ATAS[o]();c.restore()};
+      if(V=='kereta')for(const[o,d]of[['gerbong',-216],['gerbong',-106],['loko',8]]){const p1=ujung((d-52)*s*.92),p2=ujung((d+52)*s*.92);taruh(o,[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2],Math.atan2(p2[1]-p1[1],p2[0]-p1[0])+Math.PI/2,.92)}
+      else taruh(V,[x,y],Math.atan2(hd[1],hd[0])+Math.PI/2+(V=='kapal'?.03*Math.sin(t*3):0),V=='motor'?1.05:.92)}
+    else if(V!='pesawat'){c.fillStyle=V=='kapal'?'rgba(255,255,255,.35)':'rgba(0,0,0,.32)';c.beginPath();c.ellipse(0,4,(V=='kereta'?165:V=='kapal'?135:110)*s,17*s,0,0,7);c.fill();c.scale(R.kiri(jepit(m,k0.i0,k0.i1-1))?-s:s,s);if(V=='kapal')c.rotate(.035*Math.sin(t*3));else if(jl)c.translate(0,-3*Math.abs(Math.sin(t*17)));KEND[V]()}
     else{const an=Math.atan2(v[1]-u[1],v[0]-u[0])+Math.PI/2;c.save();c.translate(26,60);c.globalAlpha=.3;c.rotate(an);c.scale(s*.8,s*.8);KEND.pesawat();c.restore();c.rotate(an);c.scale(s,s);KEND.pesawat()}c.restore()}
   if(gt&&!diam){const u=t-R.I-gt.a,k=Math.min(pop((u-.25)/.3),halus((gt.d-u)/.2));if(k>.01){const s='Lanjut naik '+R.kaki[gt.ganti].v;c.save();c.translate(W/2,1190);c.scale(k,k);c.font='800 58px PJ,sans-serif';const l=c.measureText(s).width;c.fillStyle='#ffc83d';kotak(-l/2-48,-58,l+96,116,58);c.fill();c.fillStyle='#1b1503';c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,4);c.restore()}}
   // judul
@@ -160,6 +179,8 @@ async function siapkan(){const ia=$('asal');if(!ia.value.trim())ia.value='Bandun
   const lat=titik[0][1],zk=k=>Math.log2(78271.5*Math.cos(lat*rad)*360/(jepit(k.km*(K.length>1?.34:.23),8,600)*1000));
   R={a:P[0].nama,b:P.at(-1).nama,henti:P.slice(1,-1).map((p,i)=>({n:p.nama,f:K[i].f1})),kaki:K,km,n,titik,kmt,kam:rata(titik,110),I:2,D0:+opsi.panjang-4.6,O:2.6,lama:$('lama').value.trim()||'± '+waktu(K.reduce((a,k)=>a+k.dtk,0)),kota:[]};
   R.kota=await namaKota();
+  // jalur yang dihaluskan per bagian, supaya arah kendaraan tidak bergetar di tikungan kecil
+  for(const k of K){const t=titik.slice(k.i0,k.i1+1);k.ml=rata(t,Math.max(2,Math.min(26,Math.round(t.length*.05))));k.ml[0]=t[0];k.ml[t.length-1]=t.at(-1)}
   // arah hadap kendaraan: hanya berbalik kalau rutenya sungguh-sungguh memutar arah, bukan di tiap tikungan
   const kr=new Array(n+1);for(const k of K){const X=i=>titik[i][0],a=k.i0,b=k.i1;let lo=a,hi=a;for(let i=a;i<=b;i++){if(X(i)<X(lo))lo=i;if(X(i)>X(hi))hi=i}const Y=titik.slice(a,b+1).map(p=>p[1]),T=X(hi)-X(lo)<(Math.max(...Y)-Math.min(...Y))*.45?1e9:Math.max((X(hi)-X(lo))*.22,k.km*.05/111);let ar=0,u=a,mulai=a,mn=a,mx=a;const isi=(p,q,w)=>{for(let i=p;i<=q;i++)kr[i]=w<0};
     for(let i=a;i<=b;i++){if(!ar){if(X(i)<X(mn))mn=i;if(X(i)>X(mx))mx=i;if(X(i)-X(mn)>T){ar=1;u=i}else if(X(mx)-X(i)>T){ar=-1;u=i}}else if((X(i)-X(u))*ar>0)u=i;else if((X(u)-X(i))*ar>T){isi(mulai,u,ar);mulai=u;ar=-ar;u=i}}isi(mulai,b,ar||(X(b)<X(a)?-1:1))}R.kiri=m=>kr[jepit(m,0,n)];
