@@ -73,7 +73,8 @@ async function ruteDarat(a,b,v,lw=[]){const minta=async c=>{const r=await ambil(
 async function ruteRel(a,b){const S=(await muatTempat()).filter(x=>x.j=='s'),dkt=p=>p.j=='s'?[p]:S.map(x=>[jarak([x.lon,x.lat],[p.lon,p.lat]),x]).sort((m,n)=>m[0]-n[0]).filter(m=>m[0]<45).slice(0,2).map(m=>m[1]);const A=dkt(a),B=dkt(b);
   for(const p of A)for(const q of B){if(p===q)continue;const r=await ambil(`${BRO}?lonlats=${p.lon},${p.lat}|${q.lon},${q.lat}&profile=rail&alternativeidx=0&format=geojson`,{},1).catch(()=>null);if(!r?.ok)continue;const f=(await r.json().catch(()=>null))?.features?.[0];if(!f)continue;const km=f.properties['track-length']/1000;return{line:f.geometry.coordinates.map(c=>[c[0],c[1]]),km,dtk:km/75*3600}}
   throw Error('rel:'+a.nama+' ke '+b.nama)}
-async function satuKaki(a,b,v,lw){const l=jarak([a.lon,a.lat],[b.lon,b.lat]);if(l<1)throw Error('dekat');if(v=='pesawat')return{line:busur([a.lon,a.lat],[b.lon,b.lat],.12),km:l,dtk:l/750*3600+1500};if(v=='kapal')return{line:busur([a.lon,a.lat],[b.lon,b.lat],.05),km:l*1.05,dtk:l*1.05/28*3600};return v=='kereta'?ruteRel(a,b):ruteDarat(a,b,v,lw)}
+let CONTOH=null;
+async function satuKaki(a,b,v,lw){const siap=!lw.length&&CONTOH?.[a.nama+'|'+b.nama+'|'+v];if(siap)return{...siap};const l=jarak([a.lon,a.lat],[b.lon,b.lat]);if(l<1)throw Error('dekat');if(v=='pesawat')return{line:busur([a.lon,a.lat],[b.lon,b.lat],.12),km:l,dtk:l/750*3600+1500};if(v=='kapal')return{line:busur([a.lon,a.lat],[b.lon,b.lat],.05),km:l*1.05,dtk:l*1.05/28*3600};return v=='kereta'?ruteRel(a,b):ruteDarat(a,b,v,lw)}
 async function namaKota(){const D=(await muatTempat()).filter(x=>x.j=='k'||x.j=='r'),o=[],pakai=new Set([R.a,R.b,...R.henti.map(h=>h.n)].map(pendek)),nk=R.kaki.length;
   for(const k of R.kaki)for(const w of k.lw||[]){let b=1e9,m=k.i0;for(let i=k.i0;i<=k.i1;i++){const d=jarak([w.lon,w.lat],R.titik[i]);if(d<b){b=d;m=i}}if(!pakai.has(pendek(w.nama))){pakai.add(pendek(w.nama));o.push({n:pendek(w.nama),f:m/R.n})}}
   for(const k of R.kaki){if(k.v=='pesawat'||k.v=='kapal')continue;const F=k.km<60?[]:k.km<200||nk>2?[.5]:nk>1?[.33,.67]:[.2,.4,.6,.8];for(const g of F){const f=campur(k.f0,k.f1,g),q=R.titik[Math.round(f*R.n)];let b=38,m=null;for(const x of D){if(Math.abs(x.lat-q[1])>.4)continue;const d=jarak([x.lon,x.lat],q);if(d<b){b=d;m=x}}if(m&&!pakai.has(m.nama)&&m.nama.length<18&&!o.some(z=>Math.abs(z.f-f)<.12)){pakai.add(m.nama);o.push({n:m.nama,f})}}}return o}
@@ -212,6 +213,15 @@ $('simpan').onclick=async()=>{if(!R||merekam)return;if(berkas)return unduh();mer
   catch(x){console.error(x);b.textContent='Simpan video';st(x.message=='codec'?'Browser ini belum bisa membuat video. Coba buka di Chrome terbaru.':'Video gagal dibuat. Tutup aplikasi lain, lalu coba lagi.')}
   merekam=false;b.disabled=$('buat').disabled=false};
 $('bagi').onclick=()=>navigator.share({files:[new File([berkas],namaBerkas(),{type:'video/mp4'})]}).catch(()=>{});
+
+// contoh sekali tekan; rutenya sudah disimpan supaya cepat dan tidak bergantung pada layanan rute
+$('contoh').onclick=async()=>{if(merekam||$('buat').disabled)return;const b=$('contoh');b.disabled=true;st('Menyiapkan contoh...');
+  try{const[D,C]=await Promise.all([muatTempat(),CONTOH||fetch('data/contoh.json').then(r=>{if(!r.ok)throw Error('data');return r.json()})]);CONTOH=C;
+    const c=(n,k)=>{const x=D.find(x=>x.nama==n&&(!k||x.ket.startsWith(k)));if(!x)throw Error('data');return x};
+    const P=[['kereta',c('Stasiun Ketapang','Banyuwangi')],...[['kapal','Gilimanuk'],['bus','Padangbai'],['kapal','Lembar'],['bus','Kayangan'],['kapal','Poto Tano'],['bus','Sape'],['kapal','Labuan Bajo']].map(([v,n])=>[v,c('Pelabuhan '+n)])];
+    asal.x=c('Stasiun Pasar Senen');$('asal').value=asal.x.nama;kaki.splice(0,kaki.length,...P.map(([v,x])=>({v,x,teks:x.nama})));$('lama').value='';foto.length=0;daftarFoto();daftarKaki();await $('form').onsubmit(new Event('submit',{cancelable:true}));$('sendiri').hidden=false}
+  catch(e){console.error(e);st('Contohnya gagal dimuat. Cek internet, lalu coba lagi.')}b.disabled=false};
+$('sendiri').onclick=()=>{if(merekam)return;cancelAnimationFrame(putar);R=null;berkas=null;$('hasil').classList.remove('ada');$('sendiri').hidden=true;asal.x=null;$('asal').value='';kaki.splice(0,kaki.length,{v:'mobil',x:null,teks:''});$('lama').value='';foto.length=0;daftarFoto();daftarKaki();st('');scrollTo({top:0,behavior:'smooth'});$('asal').focus({preventScroll:true})};
 
 // pasang ke layar HP
 let pasang;const tp=document.getElementById('pasang');
