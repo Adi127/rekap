@@ -160,7 +160,9 @@ async function siapkan(){const ia=$('asal');if(!ia.value.trim())ia.value='Bandun
   const lat=titik[0][1],zk=k=>Math.log2(78271.5*Math.cos(lat*rad)*360/(jepit(k.km*(K.length>1?.34:.23),8,600)*1000));
   R={a:P[0].nama,b:P.at(-1).nama,henti:P.slice(1,-1).map((p,i)=>({n:p.nama,f:K[i].f1})),kaki:K,km,n,titik,kmt,kam:rata(titik,110),I:2,D0:+opsi.panjang-4.6,O:2.6,lama:$('lama').value.trim()||'± '+waktu(K.reduce((a,k)=>a+k.dtk,0)),kota:[]};
   R.kota=await namaKota();
-  const kr=[];let h=titik[n][0]<titik[0][0];for(let i=0;i<=n;i++){const k=K[kakiDi(i)],d=R.kam[Math.min(n,i+40)][0]-R.kam[Math.max(0,i-40)][0];if(i==k.i0&&i)h=titik[k.i1][0]<titik[k.i0][0];if(Math.abs(d)*111>k.km*.006)h=d<0;kr.push(h)}R.kiri=m=>kr[jepit(m,0,n)];
+  // arah hadap kendaraan: hanya berbalik kalau rutenya sungguh-sungguh memutar arah, bukan di tiap tikungan
+  const kr=new Array(n+1);for(const k of K){const X=i=>titik[i][0],a=k.i0,b=k.i1;let lo=a,hi=a;for(let i=a;i<=b;i++){if(X(i)<X(lo))lo=i;if(X(i)>X(hi))hi=i}const Y=titik.slice(a,b+1).map(p=>p[1]),T=X(hi)-X(lo)<(Math.max(...Y)-Math.min(...Y))*.45?1e9:Math.max((X(hi)-X(lo))*.22,k.km*.05/111);let ar=0,u=a,mulai=a,mn=a,mx=a;const isi=(p,q,w)=>{for(let i=p;i<=q;i++)kr[i]=w<0};
+    for(let i=a;i<=b;i++){if(!ar){if(X(i)<X(mn))mn=i;if(X(i)>X(mx))mx=i;if(X(i)-X(mn)>T){ar=1;u=i}else if(X(mx)-X(i)>T){ar=-1;u=i}}else if((X(i)-X(u))*ar>0)u=i;else if((X(u)-X(i))*ar>T){isi(mulai,u,ar);mulai=u;ar=-ar;u=i}}isi(mulai,b,ar||(X(b)<X(a)?-1:1))}R.kiri=m=>kr[jepit(m,0,n)];
   const bb=titik.reduce((q,p)=>q.extend(p),new maplibregl.LngLatBounds(titik[0],titik[0]));map.jumpTo({pitch:0,bearing:0});const u=map.cameraForBounds(bb,{padding:{top:140,bottom:190,left:48,right:48},maxZoom:12});R.luas={center:maplibregl.LngLat.convert(u.center),zoom:u.zoom};
   R.z=rata(titik.map((_,i)=>[Math.max(u.zoom+.35,zk(K[kakiDi(i)])),0]),130).map(q=>q[0]);tempelGps();susunWaktu();daftarFoto()}
 // ubin peta diambil banyak sekaligus ke cache browser dulu, baru digambar berurutan
