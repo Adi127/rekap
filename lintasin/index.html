@@ -40,6 +40,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid
 .utama:disabled{opacity:.55}
 .kedua{font:inherit;min-height:50px;border:1.5px solid #3a588a;border-radius:14px;background:none;color:var(--kertas)}
 #status{min-height:1.45em;margin:0;color:var(--pasir)}
+#cuplik{display:grid;gap:10px;justify-items:center;grid-column:1/-1}#cuplik[hidden]{display:none}#cuplik video{width:min(100%,300px);height:auto;border-radius:16px;background:#0b1530}#cuplik p{margin:0;font-size:13px;color:var(--redup);text-align:center;max-width:400px}
 #hasil{display:none;gap:12px}
 #hasil.ada{display:grid}
 #layar{width:100%;max-width:400px;margin:0 auto;aspect-ratio:9/16;border-radius:18px;background:#061022;display:block}
@@ -60,6 +61,7 @@ details{color:var(--redup);font-size:13px;margin-top:6px}summary{cursor:pointer;
 <body>
 <main>
 <header><h1>Lintasin<i></i></h1><p>Ubah perjalananmu jadi video peta.</p><button type="button" class="kedua" id="contoh" style="width:100%;margin-top:14px">Lihat contoh: Jakarta ke Labuan Bajo</button></header>
+<section id="cuplik" aria-label="Contoh video" hidden><video id="vid" muted loop playsinline preload="none" poster="data/contoh.jpg" width="540" height="960"></video><p>Contoh hasil: kereta, bus, dan kapal dari Jakarta ke Labuan Bajo. Peta: Sentinel-2 cloudless oleh EOX. Rute: OpenStreetMap.</p><div class="aksi"><button type="button" class="utama" id="mulai">Buat rutemu sendiri</button><button type="button" class="kedua" id="ubah" style="grid-column:1/-1">Pakai rute contoh ini</button></div></section>
 <form id="form" autocomplete="off">
   <div class="kolom"><label class="j" for="asal">Dari mana?</label><input type="text" id="asal" placeholder="Bandung" enterkeyhint="next"><div class="saran" id="sAsal" hidden></div></div>
   <div id="kaki"></div>

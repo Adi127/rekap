@@ -215,11 +215,14 @@ $('simpan').onclick=async()=>{if(!R||merekam)return;if(berkas)return unduh();mer
 $('bagi').onclick=()=>navigator.share({files:[new File([berkas],namaBerkas(),{type:'video/mp4'})]}).catch(()=>{});
 
 // contoh sekali tekan; rutenya sudah disimpan supaya cepat dan tidak bergantung pada layanan rute
-$('contoh').onclick=async()=>{if(merekam||$('buat').disabled)return;const b=$('contoh');b.disabled=true;st('Menyiapkan contoh...');
+$('contoh').onclick=()=>{if(merekam)return;$('cuplik').hidden=false;$('contoh').hidden=true;const v=$('vid');v.play().catch(()=>{v.controls=true});v.scrollIntoView({behavior:'smooth',block:'center'})};
+const tutupCuplik=()=>{$('vid').pause();$('cuplik').hidden=true;$('contoh').hidden=false};
+$('mulai').onclick=()=>{tutupCuplik();$('asal').scrollIntoView({behavior:'smooth',block:'center'});$('asal').focus({preventScroll:true})};
+$('ubah').onclick=async()=>{if(merekam||$('buat').disabled)return;tutupCuplik();const b=$('contoh');b.disabled=true;st('Menyiapkan contoh...');
   try{const[D,C]=await Promise.all([muatTempat(),CONTOH||fetch('data/contoh.json').then(r=>{if(!r.ok)throw Error('data');return r.json()})]);CONTOH=C;
     const c=(n,k)=>{const x=D.find(x=>x.nama==n&&(!k||x.ket.startsWith(k)));if(!x)throw Error('data');return x};
     const P=[['kereta',c('Stasiun Ketapang','Banyuwangi')],...[['kapal','Gilimanuk'],['bus','Padangbai'],['kapal','Lembar'],['bus','Kayangan'],['kapal','Poto Tano'],['bus','Sape'],['kapal','Labuan Bajo']].map(([v,n])=>[v,c('Pelabuhan '+n)])];
-    asal.x=c('Stasiun Pasar Senen');$('asal').value=asal.x.nama;kaki.splice(0,kaki.length,...P.map(([v,x])=>({v,x,teks:x.nama})));$('lama').value='';foto.length=0;daftarFoto();daftarKaki();await $('form').onsubmit(new Event('submit',{cancelable:true}));$('sendiri').hidden=false}
+    asal.x=c('Stasiun Pasar Senen');$('asal').value=asal.x.nama;kaki.splice(0,kaki.length,...P.map(([v,x])=>({v,x,teks:x.nama})));$('lama').value='';foto.length=0;daftarFoto();daftarKaki();$('status').scrollIntoView({block:'center'});await $('form').onsubmit(new Event('submit',{cancelable:true}));$('sendiri').hidden=false}
   catch(e){console.error(e);st('Contohnya gagal dimuat. Cek internet, lalu coba lagi.')}b.disabled=false};
 $('sendiri').onclick=()=>{if(merekam)return;cancelAnimationFrame(putar);R=null;berkas=null;$('hasil').classList.remove('ada');$('sendiri').hidden=true;asal.x=null;$('asal').value='';kaki.splice(0,kaki.length,{v:'mobil',x:null,teks:''});$('lama').value='';foto.length=0;daftarFoto();daftarKaki();st('');scrollTo({top:0,behavior:'smooth'});$('asal').focus({preventScroll:true})};
 
