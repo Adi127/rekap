@@ -166,7 +166,7 @@ function gambar(t,K,diam){const{n,titik}=R;
   const ak=halus((t-R.I-R.D-.5)/.7);
   if(ak<1){c.save();c.globalAlpha=jepit((t-R.I+.2)/.3)*(1-ak)*(1-tutup);teks(angka(kmDi(K.p))+' km',W/2,H-205,104,'#fff');const bw=640;c.fillStyle='rgba(255,255,255,.25)';kotak(W/2-bw/2,H-170,bw,10,5);c.fill();c.fillStyle='#ff3b30';kotak(W/2-bw/2,H-170,Math.max(10,bw*K.p),10,5);c.fill();c.restore()}
   if(ak>0){c.save();c.globalAlpha=ak;c.translate(0,60*(1-ak));c.fillStyle='rgba(10,26,51,.93)';kotak(110,H-500,W-220,310,40);c.fill();c.fillStyle='#ff3b30';kotak(W/2-45,H-468,90,9,5);c.fill();teks('Sampai!',W/2,H-375,80,'#ffc83d');teks(angka(R.km)+' km',W/2,H-292,66,'#fff');teks('naik '+R.kaki.map(k=>k.v).join(' + '),W/2,H-226,44,'#c8d4e8',600,'center',W-320);c.restore()}
-  c.save();c.globalAlpha=.92;teks('Lintasin',W/2,H-104,40,'#fff');c.globalAlpha=.8;c.font='600 19px PJ,sans-serif';c.textAlign='center';c.fillStyle='#dbe4f2';c.fillText('Sentinel-2 cloudless - s2maps.eu by EOX (Copernicus Sentinel 2016 & 2017) · Rute © OpenStreetMap',W/2,H-60);c.restore();
+  c.save();c.globalAlpha=.92;teks('lintasin.pages.dev',W/2,H-104,42,'#fff');c.globalAlpha=.8;c.font='600 19px PJ,sans-serif';c.textAlign='center';c.fillStyle='#dbe4f2';c.fillText('Sentinel-2 cloudless - s2maps.eu by EOX (Copernicus Sentinel 2016 & 2017) · Rute © OpenStreetMap',W/2,H-60);c.restore();
 }
 
 // ---------- alur ----------
@@ -212,7 +212,7 @@ $('simpan').onclick=async()=>{if(!R||merekam)return;if(berkas)return unduh();mer
   try{berkas=await rekam(p=>b.textContent='Membuat video '+Math.round(p*100)+'%');b.textContent='Simpan lagi';unduh();st('Videonya tersimpan di folder Download.');const f=new File([berkas],namaBerkas(),{type:'video/mp4'});$('bagi').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}))}
   catch(x){console.error(x);b.textContent='Simpan video';st(x.message=='codec'?'Browser ini belum bisa membuat video. Coba buka di Chrome terbaru.':'Video gagal dibuat. Tutup aplikasi lain, lalu coba lagi.')}
   merekam=false;b.disabled=$('buat').disabled=false};
-$('bagi').onclick=()=>navigator.share({files:[new File([berkas],namaBerkas(),{type:'video/mp4'})]}).catch(()=>{});
+$('bagi').onclick=()=>navigator.share({files:[new File([berkas],namaBerkas(),{type:'video/mp4'})],text:'Dibuat di https://lintasin.pages.dev'}).catch(()=>{});
 
 // contoh sekali tekan; rutenya sudah disimpan supaya cepat dan tidak bergantung pada layanan rute
 $('contoh').onclick=()=>{if(merekam)return;$('cuplik').hidden=false;$('contoh').hidden=true;const v=$('vid');v.play().catch(()=>{v.controls=true});v.scrollIntoView({behavior:'smooth',block:'center'})};
